@@ -7,6 +7,7 @@
 
   networking.hostName = "example-host";
   networking.domain = "example.org";
+  networking.fqdn = "example-host.example.org";
   networking.nameservers = [
     "192.0.2.53"
     "1.1.1.1"
