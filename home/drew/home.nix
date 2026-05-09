@@ -19,9 +19,9 @@
 
   programs.git = {
     enable = true;
-    userName = "Example User";
-    userEmail = "personal@example.org";
-    extraConfig = {
+    settings = {
+      user.name = "Example User";
+      user.email = "personal@example.org";
       init.defaultBranch = "master";
     };
   };
