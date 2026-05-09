@@ -2,52 +2,20 @@
 
 {
   imports = [
-    "${modulesPath}/profiles/qemu-guest.nix"
+    "${modulesPath}/virtualisation/proxmox-lxc.nix"
   ];
 
   networking.hostName = "example-host";
   networking.domain = "example.org";
-  networking.useDHCP = false;
-  networking.useNetworkd = true;
   networking.nameservers = [
     "192.0.2.53"
     "1.1.1.1"
   ];
-  systemd.network.enable = true;
-  systemd.network.networks."10-lan" = {
-    matchConfig.Name = "en*";
-    networkConfig = {
-      DHCP = "no";
-      IPv6AcceptRA = false;
-    };
-    address = [ "192.0.2.10/24" ];
-    gateway = [ "192.0.2.1" ];
-    dns = [
-      "192.0.2.53"
-      "1.1.1.1"
-    ];
-    domains = [ "example.org" ];
-  };
 
   time.timeZone = "America/Denver";
   i18n.defaultLocale = "en_US.UTF-8";
   console.keyMap = "us";
 
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
-  boot.kernelParams = [ "console=ttyS0" ];
-
-  fileSystems."/" = {
-    device = "/dev/disk/by-label/nixos";
-    fsType = "ext4";
-  };
-
-  fileSystems."/boot" = {
-    device = "/dev/disk/by-label/boot";
-    fsType = "vfat";
-  };
-
-  services.qemuGuest.enable = true;
   services.openssh = {
     enable = true;
     settings = {

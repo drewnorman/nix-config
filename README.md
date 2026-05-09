@@ -6,18 +6,21 @@ my systems. Requires [Nix Flakes](https://nixos.wiki/wiki/Flakes).
 
 ## Hosts
 
-- `nix`: Proxmox VM intended for the host `example-host`.
+- `nix`: Proxmox LXC intended for the host `example-host`.
   - Hostname: `example-host`
   - LAN name: `example.org`
   - Static IP: `192.0.2.10/24`
   - Gateway: `192.0.2.1`
   - SSH target: `ssh drew@example.org`
 
-Build or switch the Proxmox Nix host with:
+Build the Proxmox LXC template with:
 
 ```sh
-sudo nixos-rebuild switch --flake .#nix
+nix build .#example-host-lxc-template
 ```
 
-This host is SSH-only for now. It does not declare any HTTP service for the
+Upload the resulting tarball to Proxmox as `local:vztmpl/nixos-lxc-example-host.tar.xz`,
+then let the OpenTofu configuration create and start the container.
+
+This host is SSH-only. It does not declare any HTTP service for the homelab
 reverse proxy.
