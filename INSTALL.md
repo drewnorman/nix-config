@@ -33,8 +33,22 @@ ssh drew@example.org
 
 ### Rebuilding
 
-Once the container is running, rebuild in place from this repo:
+**Remotely** from this repo on any machine:
 
 ```sh
 nixos-rebuild switch --flake .#example-host --target-host drew@example.org --use-remote-sudo
+```
+
+**Locally** from the host itself — clone the repo once, then pull and rebuild:
+
+```sh
+git clone git@github.com:example/nix-config.git ~/.nix-config
+cd ~/.nix-config
+sudo nixos-rebuild switch --flake .#example-host
+```
+
+For subsequent updates:
+
+```sh
+cd ~/.nix-config && git pull && sudo nixos-rebuild switch --flake .#example-host
 ```
