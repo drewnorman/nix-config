@@ -81,7 +81,7 @@
         "wheel"
       ];
       hashedPasswordFile = "/persist/secrets/users/drew/password";
-      shell = pkgs.zsh;
+      shell = pkgs.fish;
     };
   };
 
@@ -128,7 +128,7 @@
         xwayland
       ];
     };
-    zsh.enable = true;
+    fish.enable = true;
   };
 
   xdg.portal = {
