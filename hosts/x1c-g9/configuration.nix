@@ -26,18 +26,12 @@
     wireless.iwd.enable = true;
     firewall = {
       enable = true;
-      allowedTCPPorts = [ 22 ];
+      allowedTCPPorts = [ ];
     };
   };
 
   services = {
-    openssh = {
-      enable = true;
-      settings = {
-        PasswordAuthentication = false;
-        PermitRootLogin = "prohibit-password";
-      };
-    };
+    openssh.enable = false;
 
     fstrim.enable = true;
     fwupd.enable = true;
@@ -168,6 +162,11 @@
       "wlr"
       "gtk"
     ];
+  };
+
+  systemd.coredump.settings.Coredump = {
+    Storage = "none";
+    ProcessSizeMax = 0;
   };
 
   fonts.packages = with pkgs; [
