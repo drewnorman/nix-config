@@ -883,7 +883,6 @@ in
       ngspice
       nodejs
       notmuch
-      openscad-unstable
       pavucontrol
       ripgrep
       pandoc
