@@ -81,12 +81,11 @@ type SwayState = {
   workspaces: Array<SwayWorkspace>
 }
 
-type PopupName = "" | "clock" | "network" | "tailscale" | "bluetooth" | "audio" | "display" | "performance" | "session" | "power" | "dictation"
+type PopupName = "" | "clock" | "network" | "tailscale" | "bluetooth" | "audio" | "display" | "performance" | "session" | "power"
 
 const sh = (cmd: string) => `bash -lc ${JSON.stringify(cmd)}`
 const profileBin = "/etc/profiles/per-user/drew/bin"
 const command = (name: string) => `${profileBin}/${name}`
-const dictateIcon = ""
 const iwdStationPath = "busctl tree net.connman.iwd 2>/dev/null | awk '/\\/net\\/connman\\/iwd\\/[0-9]+\\/[0-9]+$/ { print $NF; exit }'"
 const bluetoothDevicesCommand =
   "objects=$(busctl --json=short call org.bluez / org.freedesktop.DBus.ObjectManager GetManagedObjects 2>/dev/null || true); if [ -z \"$objects\" ]; then printf '[]'; else printf '%s' \"$objects\" | jq -c '[.data[0] | to_entries[] | select(.value[\"org.bluez.Device1\"] != null) | .value[\"org.bluez.Device1\"] as $device | select(($device.Connected.data // $device.Connected // false) == true) | {name: (($device.Alias.data // $device.Alias // $device.Name.data // $device.Name // \"Bluetooth device\") | tostring), connected: true}]' 2>/dev/null || printf '[]'; fi"
@@ -174,7 +173,6 @@ const tailscaleStateLabel = (state?: string) => {
 const [anyPopupOpen, setAnyPopupOpen] = createState(false)
 const [swayState, setSwayState] = createState<SwayState>({ outputs: [], workspaces: [] })
 const clockTime = createPoll("", 1000, () => GLib.DateTime.new_now_local().format("%a %b %d %H:%M:%S")!)
-const dictationStatus = createPoll("{}", 1000, command("dictate-status"))
 const tailscaleStatus = createPoll('{"BackendState":"Unavailable"}', 2000, sh(tailscaleStatusCommand))
 const bluetoothConnected = createPoll("no", 5000, sh(bluetoothConnectedCommand))
 const networkIcon = createPoll(
@@ -729,114 +727,6 @@ function SessionContent() {
   )
 }
 
-const dictationStateLabel = (klass: string) => {
-  switch (klass) {
-    case "listening":
-      return "Listening"
-    case "transcribing":
-      return "Transcribing"
-    case "typing":
-      return "Typing"
-    case "stopping":
-      return "Stopping"
-    case "error":
-      return "Error"
-    default:
-      return "Idle"
-  }
-}
-
-const dictationIsActive = (klass: string) => ["listening", "transcribing", "typing", "stopping"].includes(klass)
-const dictationOverlayVisible = (klass: string) => ["listening", "transcribing", "typing", "stopping", "error"].includes(klass)
-
-const dictationStateIcon = (klass: string) => {
-  switch (klass) {
-    case "listening":
-      return "󰍬"
-    case "transcribing":
-      return "󰔊"
-    case "typing":
-      return ""
-    case "stopping":
-      return ""
-    case "error":
-      return ""
-    default:
-      return dictateIcon
-  }
-}
-
-function DictationButton({ popup, setPopup }: PopupProps) {
-  const label = dictationStatus((raw) => {
-    const klass = parseStatus(raw).class ?? "idle"
-    return dictationStateIcon(klass)
-  })
-  const klass = dictationStatus((raw) => {
-    const state = parseStatus(raw).class ?? "idle"
-    return ["tool", "dictation", state, popup() === "dictation" ? "active" : ""].filter(Boolean).join(" ")
-  })
-  const tooltip = dictationStatus((raw) => parseStatus(raw).tooltip ?? "Dictation idle")
-
-  return (
-    <button class={klass} tooltipText={tooltip} onClicked={() => setPopup(popup() === "dictation" ? "" : "dictation")}>
-      <label label={label} />
-    </button>
-  )
-}
-
-function DictationOverlay({ connector, gdkmonitor }: { connector: string; gdkmonitor: Gdk.Monitor }) {
-  const { TOP } = Astal.WindowAnchor
-  const visible = dictationStatus((raw) => dictationOverlayVisible(parseStatus(raw).class ?? "idle"))
-  const klass = dictationStatus((raw) => `dictation-overlay ${parseStatus(raw).class ?? "idle"}`)
-  const icon = dictationStatus((raw) => dictationStateIcon(parseStatus(raw).class ?? "idle"))
-  const label = dictationStatus((raw) => dictationStateLabel(parseStatus(raw).class ?? "idle"))
-  const detail = dictationStatus((raw) => parseStatus(raw).tooltip ?? "Dictation idle")
-
-  return (
-    <window
-      visible={visible}
-      namespace="drew-dictation-overlay"
-      name={`dictation-overlay-${connector}`}
-      gdkmonitor={gdkmonitor}
-      layer={Astal.Layer.OVERLAY}
-      exclusivity={Astal.Exclusivity.IGNORE}
-      keymode={Astal.Keymode.NONE}
-      anchor={TOP}
-      margin_top={42}
-      application={app}
-    >
-      <box class={klass} spacing={10}>
-        <label class="dictation-overlay-icon" label={icon} />
-        <box orientation={Gtk.Orientation.VERTICAL} spacing={1}>
-          <label class="dictation-overlay-label" xalign={0} label={label} />
-          <label class="dictation-overlay-detail" xalign={0} label={detail} />
-        </box>
-      </box>
-    </window>
-  )
-}
-
-function DictationContent() {
-  const stateClass = dictationStatus((raw) => parseStatus(raw).class ?? "idle")
-  const stateLabel = stateClass(dictationStateLabel)
-  const details = dictationStatus((raw) => parseStatus(raw).tooltip ?? "Dictation idle")
-
-  return (
-    <box orientation={Gtk.Orientation.VERTICAL} spacing={8}>
-      <box class={stateClass((klass) => `dictation-state ${klass}`)} orientation={Gtk.Orientation.VERTICAL} spacing={2}>
-        <label class="dictation-state-label" xalign={0} label={stateLabel} />
-        <label class="dictation-state-detail" xalign={0} wrap label={details} />
-      </box>
-      <button
-        class={stateClass((klass) => (dictationIsActive(klass) ? "choice active" : "choice"))}
-        onClicked={() => run(command("dictate-toggle"))}
-      >
-        <label label={stateClass((klass) => (dictationIsActive(klass) ? "Stop recording" : "Start recording"))} />
-      </button>
-    </box>
-  )
-}
-
 function TrayItem({ item }: { item: AstalTray.TrayItem }) {
   let button: Gtk.Button | null = null
   let popover: Gtk.PopoverMenu | null = null
@@ -1043,7 +933,6 @@ export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
           </box>
           <box $type="end" class="right" spacing={0}>
             <Tray />
-            <DictationButton popup={popup} setPopup={setActivePopup} />
             <NetworkButton popup={popup} setPopup={setActivePopup} />
             <TailscaleButton popup={popup} setPopup={setActivePopup} />
             <BluetoothButton popup={popup} setPopup={setActivePopup} />
@@ -1055,9 +944,7 @@ export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
           </box>
         </centerbox>
       </window>
-      <DictationOverlay connector={connector} gdkmonitor={gdkmonitor} />
       <PopupWindow name="clock" popup={popup} connector={connector} gdkmonitor={gdkmonitor} render={() => <ClockContent />} register={(self) => popupWins.push(self)} />
-      <PopupWindow name="dictation" popup={popup} connector={connector} gdkmonitor={gdkmonitor} render={() => <DictationContent />} register={(self) => popupWins.push(self)} />
       <PopupWindow name="network" popup={popup} connector={connector} gdkmonitor={gdkmonitor} render={() => <NetworkContent />} register={(self) => popupWins.push(self)} />
       <PopupWindow name="tailscale" popup={popup} connector={connector} gdkmonitor={gdkmonitor} render={() => <TailscaleContent />} register={(self) => popupWins.push(self)} />
       <PopupWindow name="bluetooth" popup={popup} connector={connector} gdkmonitor={gdkmonitor} render={() => <BluetoothContent />} register={(self) => popupWins.push(self)} />
