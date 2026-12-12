@@ -113,6 +113,8 @@ const run = async (cmd: string) => {
 }
 
 const monitorName = (monitor: Gdk.Monitor) => {
+  if (monitor.connector) return monitor.connector
+
   const geometry = monitor.geometry
   const geometryName = `${geometry.x},${geometry.y}-${geometry.width}x${geometry.height}`
 
@@ -124,7 +126,7 @@ const monitorName = (monitor: Gdk.Monitor) => {
     case "3840,0-1920x1080":
       return "DP-2"
     default:
-      return monitor.connector || geometryName
+      return geometryName
   }
 }
 
@@ -881,6 +883,7 @@ export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
 
   onCleanup(() => {
     closePopupCallbacks.delete(closePopup)
+    if (popup() !== "") closeAllPopups()
     for (const popupWin of popupWins) {
       popupWin.destroy()
     }
