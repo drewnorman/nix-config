@@ -2,7 +2,7 @@ import { createRoot, onCleanup } from "ags"
 import app from "ags/gtk4/app"
 import Gdk from "gi://Gdk?version=4.0"
 import style from "./style.scss"
-import Bar from "./Bar"
+import Bar, { startBarStatus } from "./Bar"
 
 function activeMonitors(monitors: Array<Gdk.Monitor>) {
   const byConnector = new Map<string | Gdk.Monitor, Gdk.Monitor>()
@@ -18,6 +18,8 @@ app.start({
   css: style,
   gtkTheme: "Adwaita",
   main() {
+    startBarStatus()
+
     // Each live monitor owns the reactive scope for its bar and popup windows.
     const bars = new Map<Gdk.Monitor, () => void>()
     const refreshMonitors = () => {

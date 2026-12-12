@@ -23,11 +23,6 @@ type WifiNetwork = {
   connected: boolean
 }
 
-type BluetoothDevice = {
-  name: string
-  connected: boolean
-}
-
 type StatusJson = {
   text?: string
   tooltip?: string
@@ -87,10 +82,6 @@ const sh = (cmd: string) => `bash -lc ${JSON.stringify(cmd)}`
 const profileBin = "/etc/profiles/per-user/drew/bin"
 const command = (name: string) => `${profileBin}/${name}`
 const iwdStationPath = "busctl tree net.connman.iwd 2>/dev/null | awk '/\\/net\\/connman\\/iwd\\/[0-9]+\\/[0-9]+$/ { print $NF; exit }'"
-const bluetoothDevicesCommand =
-  "objects=$(busctl --json=short call org.bluez / org.freedesktop.DBus.ObjectManager GetManagedObjects 2>/dev/null || true); if [ -z \"$objects\" ]; then printf '[]'; else printf '%s' \"$objects\" | jq -c '[.data[0] | to_entries[] | select(.value[\"org.bluez.Device1\"] != null) | .value[\"org.bluez.Device1\"] as $device | select(($device.Connected.data // $device.Connected // false) == true) | {name: (($device.Alias.data // $device.Alias // $device.Name.data // $device.Name // \"Bluetooth device\") | tostring), connected: true}]' 2>/dev/null || printf '[]'; fi"
-const bluetoothConnectedCommand =
-  `${bluetoothDevicesCommand} | jq -e 'length > 0' >/dev/null && printf yes || printf no`
 const defaultSinkCommand =
   "wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk -F ' = ' '/node.description|node.nick|node.name/ { gsub(/^\"|\"$/, \"\", $2); print $2; found=1; exit } END { if (!found) printf \"Unknown\" }'"
 const defaultSourceCommand =
@@ -99,11 +90,6 @@ const keepAwakeUnit = "drew-ags-keep-awake.service"
 const keepAwakeStatusCommand = `systemctl --user is-active --quiet ${keepAwakeUnit} && printf true || printf false`
 const keepAwakeToggleCommand =
   `if systemctl --user is-active --quiet ${keepAwakeUnit}; then systemctl --user stop ${keepAwakeUnit}; else systemd-run --user --unit=drew-ags-keep-awake --property=Type=exec --property=Description='AGS keep awake inhibitor' --collect systemd-inhibit --what=idle:sleep --who=ags --why='AGS keep awake' sleep infinity; fi`
-const tailscaleStatusCommand =
-  "status=$(tailscale status --json 2>/dev/null) && printf '%s' \"$status\" || printf '{\"BackendState\":\"Unavailable\"}'"
-
-void AstalBluetooth
-
 const run = async (cmd: string) => {
   try {
     await execAsync(sh(cmd))
@@ -174,14 +160,11 @@ const tailscaleStateLabel = (state?: string) => {
 
 const [anyPopupOpen, setAnyPopupOpen] = createState(false)
 const [swayState, setSwayState] = createState<SwayState>({ outputs: [], workspaces: [] })
-const clockTime = createPoll("", 1000, () => GLib.DateTime.new_now_local().format("%a %b %d %H:%M:%S")!)
-const tailscaleStatus = createPoll('{"BackendState":"Unavailable"}', 2000, sh(tailscaleStatusCommand))
-const bluetoothConnected = createPoll("no", 5000, sh(bluetoothConnectedCommand))
-const networkIcon = createPoll(
-  "󰤨",
-  2000,
-  sh("if ! ip -brief addr show scope global | grep -q .; then printf '󰤭'; elif ip -brief addr show scope global | awk '{print $1}' | grep -Eq '^(en|eth)'; then printf '󰈀'; else printf '󰤨'; fi"),
-)
+const clockTime = createPoll("", 1000, () => GLib.DateTime.new_now_local().format("%a %b %d %H:%M")!)
+const [tailscaleStatus, setTailscaleStatus] = createState<TailscaleStatus>({ BackendState: "Unavailable" })
+const [networkIcon, setNetworkIcon] = createState("󰤭")
+const bluetooth = AstalBluetooth.get_default()
+const bluetoothConnected = createBinding(bluetooth, "isConnected")
 const powerIcon = createPoll(
   "󰁹",
   10000,
@@ -191,8 +174,58 @@ const closePopupCallbacks = new Set<() => void>()
 let swayEvents: ReturnType<typeof subprocess> | null = null
 let swayRefreshPending = false
 let swayRefreshQueued = false
+let swayOutputsDirty = true
 let swayRefreshTimer: GLib.Source | null = null
 let lastSwayState = ""
+
+let tailscaleRequest = 0
+const refreshTailscaleStatus = async () => {
+  const request = ++tailscaleRequest
+  const raw = await execAsync(["tailscale", "status", "--json", "--peers=false"]).catch(() => "")
+  if (request === tailscaleRequest) setTailscaleStatus(parseTailscaleStatus(raw))
+}
+
+const refreshNetworkIcon = async () => {
+  const addresses = await execAsync(["ip", "-brief", "addr", "show", "scope", "global"]).catch(() => "")
+  const wired = /^(en|eth)/m.test(addresses)
+  setNetworkIcon(wired ? "󰈀" : addresses ? "󰤨" : "󰤭")
+}
+
+export function startBarStatus() {
+  void refreshTailscaleStatus()
+  const tailscaleTimer = setInterval(refreshTailscaleStatus, 15000)
+  let networkRefresh: ReturnType<typeof setTimeout> | null = null
+  let networkRestart: ReturnType<typeof setTimeout> | null = null
+  let networkMonitor: ReturnType<typeof subprocess> | null = null
+  let networkExit = 0
+
+  const startNetworkMonitor = () => {
+    networkRestart = null
+    networkMonitor = subprocess(["ip", "monitor", "link", "address"], () => {
+      if (networkRefresh) return
+      networkRefresh = setTimeout(() => {
+        networkRefresh = null
+        void refreshNetworkIcon()
+      }, 100)
+    })
+    networkExit = networkMonitor.connect("exit", () => {
+      networkMonitor = null
+      networkRestart = setTimeout(startNetworkMonitor, 5000)
+    })
+    void refreshNetworkIcon()
+  }
+  startNetworkMonitor()
+
+  onCleanup(() => {
+    clearInterval(tailscaleTimer)
+    if (networkRefresh) clearTimeout(networkRefresh)
+    if (networkRestart) clearTimeout(networkRestart)
+    if (networkMonitor) {
+      networkMonitor.disconnect(networkExit)
+      networkMonitor.kill()
+    }
+  })
+}
 
 const closeAllPopups = () => {
   for (const close of closePopupCallbacks) {
@@ -248,14 +281,18 @@ const refreshSwayState = async () => {
     return
   }
   swayRefreshPending = true
+  const queryOutputs = swayOutputsDirty
+  swayOutputsDirty = false
 
   try {
-    const [outputsRaw, workspacesRaw] = await Promise.all([
-      execAsync(sh("swaymsg -t get_outputs 2>/dev/null || printf '[]'")),
-      execAsync(sh("swaymsg -t get_workspaces 2>/dev/null || printf '[]'")),
+    const [outputs, workspacesRaw] = await Promise.all([
+      queryOutputs
+        ? execAsync(["swaymsg", "-r", "-t", "get_outputs"]).then(parseArray<SwayOutput>)
+        : swayState().outputs,
+      execAsync(["swaymsg", "-r", "-t", "get_workspaces"]),
     ])
     const next = {
-      outputs: parseArray<SwayOutput>(outputsRaw),
+      outputs,
       workspaces: parseArray<SwayWorkspace>(workspacesRaw),
     }
     const nextJson = JSON.stringify(next)
@@ -265,6 +302,7 @@ const refreshSwayState = async () => {
       setSwayState(next)
     }
   } catch (error) {
+    swayOutputsDirty ||= queryOutputs
     console.error("Failed to refresh sway state", error)
   } finally {
     swayRefreshPending = false
@@ -275,7 +313,8 @@ const refreshSwayState = async () => {
   }
 }
 
-const scheduleSwayRefresh = () => {
+const scheduleSwayRefresh = (outputsChanged: boolean) => {
+  swayOutputsDirty ||= outputsChanged
   if (swayRefreshTimer) return
   swayRefreshTimer = setTimeout(() => {
     swayRefreshTimer = null
@@ -288,23 +327,23 @@ const ensureSwayState = () => {
 
   void refreshSwayState()
   swayEvents = subprocess(
-    sh("swaymsg -m -t subscribe '[\"workspace\",\"window\",\"output\"]' 2>/dev/null || true"),
+    ["swaymsg", "-r", "-m", "-t", "subscribe", '["workspace","window","output"]'],
     (raw) => {
-      const events = raw.trim().split("\n").filter(Boolean)
-      const shouldClosePopups = events.some((line) => {
-        try {
-          const event = JSON.parse(line)
-          return event.change != null && (event.container != null || event.current != null)
-        } catch {
-          return false
+      try {
+        const event = JSON.parse(raw)
+        if (!event.change) return
+        const outputChanged = event.change === "unspecified"
+        const workspaceChanged = "current" in event
+        const windowChanged = "container" in event
+        const workspaceContentsChanged =
+          windowChanged && ["new", "close", "move", "urgent", "floating"].includes(event.change)
+        if ((windowChanged || workspaceChanged) && anyPopupOpen()) closeAllPopups()
+        if (outputChanged || workspaceChanged || workspaceContentsChanged) {
+          scheduleSwayRefresh(outputChanged)
         }
-      })
-
-      if (shouldClosePopups) {
-        closeAllPopups()
+      } catch (error) {
+        console.error("Failed to read sway event", error)
       }
-
-      scheduleSwayRefresh()
     },
     (error) => {
       console.error("Sway event subscription failed", error)
@@ -494,30 +533,23 @@ function AudioContent() {
 }
 
 function BluetoothButton({ popup, setPopup }: PopupProps) {
-  const label = bluetoothConnected((state) => (state === "yes" ? "󰂱" : "󰂲"))
+  const label = bluetoothConnected((connected) => (connected ? "󰂱" : "󰂲"))
 
   return <ToolButton name="bluetooth" className="bluetooth" label={label} popup={popup} setPopup={setPopup} />
 }
 
 function BluetoothContent() {
-  const devices = createPoll(
-    "[]",
-    5000,
-    sh(bluetoothDevicesCommand),
-  )
-  const rows = devices((raw) => {
-    const connectedDevices = parseArray<BluetoothDevice>(raw)
-    return connectedDevices.length > 0 ? connectedDevices : [{ name: "No connected devices", connected: false }]
-  })
+  const devices = createBinding(bluetooth, "devices")
 
   return (
     <box orientation={Gtk.Orientation.VERTICAL} spacing={8}>
-      <Row label="Status" value={rows((connectedDevices) => connectedDevices.some((device) => device.connected) ? "Connected" : "Disconnected")} />
+      <Row label="Status" value={bluetoothConnected((connected) => connected ? "Connected" : "Disconnected")} />
       <label class="section-title" xalign={0} label="Connected devices" />
-      <For each={rows}>
+      <label class="choice readonly-choice" xalign={0} visible={bluetoothConnected((connected) => !connected)} label="No connected devices" />
+      <For each={devices}>
         {(device) => (
-          <box class={device.connected ? "choice active readonly-choice" : "choice readonly-choice"} spacing={8}>
-            <label xalign={0} ellipsize={3} label={device.name} />
+          <box class="choice active readonly-choice" visible={createBinding(device, "connected")} spacing={8}>
+            <label xalign={0} ellipsize={3} label={createBinding(device, "alias")((alias) => alias || "Bluetooth device")} />
           </box>
         )}
       </For>
@@ -572,33 +604,33 @@ function NetworkContent() {
 }
 
 function TailscaleButton({ popup, setPopup }: PopupProps) {
-  const status = tailscaleStatus(parseTailscaleStatus)
-  const label = status((value) => value.BackendState === "Running" ? "󰌷" : "󰌸")
-  const tooltip = status((value) => `Tailscale ${value.BackendState === "Running" ? "active" : "inactive"}`)
+  const label = tailscaleStatus((value) => value.BackendState === "Running" ? "󰌷" : "󰌸")
+  const tooltip = tailscaleStatus((value) => `Tailscale ${value.BackendState === "Running" ? "active" : "inactive"}`)
 
   return <ToolButton name="tailscale" className="tailscale" label={label} tooltipText={tooltip} popup={popup} setPopup={setPopup} />
 }
 
 function TailscaleContent() {
-  const status = tailscaleStatus(parseTailscaleStatus)
-  const stateLabel = status((value) => tailscaleStateLabel(value.BackendState))
-  const device = status((value) =>
+  void refreshTailscaleStatus()
+
+  const stateLabel = tailscaleStatus((value) => tailscaleStateLabel(value.BackendState))
+  const device = tailscaleStatus((value) =>
     (value.Self?.DNSName || value.Self?.HostName || "Unavailable").replace(/\.$/, "")
   )
-  const tailnet = status((value) => value.CurrentTailnet?.Name ?? "Unavailable")
-  const ipv4 = status((value) => value.TailscaleIPs?.find((ip) => !ip.includes(":")) ?? "None")
-  const ipv6 = status((value) => value.TailscaleIPs?.find((ip) => ip.includes(":")) ?? "None")
-  const exitNode = status((value) => value.ExitNodeStatus
+  const tailnet = tailscaleStatus((value) => value.CurrentTailnet?.Name ?? "Unavailable")
+  const ipv4 = tailscaleStatus((value) => value.TailscaleIPs?.find((ip) => !ip.includes(":")) ?? "None")
+  const ipv6 = tailscaleStatus((value) => value.TailscaleIPs?.find((ip) => ip.includes(":")) ?? "None")
+  const exitNode = tailscaleStatus((value) => value.ExitNodeStatus
     ? `${value.ExitNodeStatus.Online ? "Online" : "Offline"}${value.ExitNodeStatus.TailscaleIPs?.[0] ? ` (${value.ExitNodeStatus.TailscaleIPs[0]})` : ""}`
     : "Not in use"
   )
-  const active = status((value) => value.BackendState === "Running")
+  const active = tailscaleStatus((value) => value.BackendState === "Running")
   const toggle = () => {
-    const command = status().BackendState === "Running"
+    const command = tailscaleStatus().BackendState === "Running"
       ? "tailscale down"
       : "tailscale up --timeout=10s --accept-routes"
 
-    void run(command)
+    void run(command).then(refreshTailscaleStatus)
   }
 
   return (
