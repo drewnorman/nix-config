@@ -1,39 +1,56 @@
-import { createBinding, For, This } from "ags"
+import { createRoot, onCleanup } from "ags"
 import app from "ags/gtk4/app"
 import Gdk from "gi://Gdk?version=4.0"
 import style from "./style.scss"
 import Bar from "./Bar"
 
-function monitorId(monitor: Gdk.Monitor) {
-  const geometry = monitor.geometry
-  const geometryName = `${geometry.x},${geometry.y}-${geometry.width}x${geometry.height}`
-
-  switch (geometryName) {
-    case "0,0-1920x1200":
-      return "eDP-1"
-    case "1920,0-1920x1080":
-      return "HDMI-A-1"
-    case "3840,0-1920x1080":
-      return "DP-2"
-    default:
-      return monitor.connector || geometryName
+function activeMonitors(monitors: Array<Gdk.Monitor>) {
+  const byConnector = new Map<string | Gdk.Monitor, Gdk.Monitor>()
+  for (const monitor of monitors) {
+    if (monitor.is_valid()) {
+      byConnector.set(monitor.connector || monitor, monitor)
+    }
   }
+  return Array.from(byConnector.values())
 }
 
 app.start({
   css: style,
   gtkTheme: "Adwaita",
   main() {
-    const monitors = createBinding(app, "monitors")
+    // Each live monitor owns the reactive scope for its bar and popup windows.
+    const bars = new Map<Gdk.Monitor, () => void>()
+    const refreshMonitors = () => {
+      const monitors = new Set(activeMonitors(app.monitors))
+      for (const [monitor, dispose] of bars) {
+        if (monitors.has(monitor)) continue
+        dispose()
+        bars.delete(monitor)
+      }
+      for (const monitor of monitors) {
+        if (bars.has(monitor)) continue
+        bars.set(monitor, createRoot((dispose) => {
+          Bar({ gdkmonitor: monitor })
+          return dispose
+        }))
+      }
+    }
 
-    return (
-      <For each={monitors} id={monitorId}>
-        {(monitor) => (
-          <This this={app}>
-            <Bar gdkmonitor={monitor} />
-          </This>
-        )}
-      </For>
-    )
+    let refresh: ReturnType<typeof setTimeout> | null = null
+    const changed = app.connect("notify::monitors", () => {
+      // Wayland can announce an output before its connector and geometry arrive.
+      if (refresh) clearTimeout(refresh)
+      refresh = setTimeout(() => {
+        refresh = null
+        refreshMonitors()
+      }, 50)
+    })
+    onCleanup(() => {
+      app.disconnect(changed)
+      if (refresh) clearTimeout(refresh)
+      for (const dispose of bars.values()) dispose()
+      bars.clear()
+    })
+    refreshMonitors()
   },
 })
