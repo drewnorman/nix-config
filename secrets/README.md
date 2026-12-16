@@ -1,10 +1,10 @@
 # Secrets Bootstrap
 
-This host expects its declarative secrets in `secrets/x1c-g9.yaml` once
-`sops-nix` is enabled. The file should have two SOPS recipients:
+The tracked file `secrets/x1c-g9.yaml` uses two kinds of SOPS recipient.
+For a reinstall or a lost machine key, follow the [installation guide](../INSTALL.md#restore-the-sops-identity-before-installing).
 
 - the machine age recipient for unattended system activation
-- the YubiKey OpenPGP encryption subkey for human editing, recovery, and
+- the enrolled OpenPGP recipients for human editing, recovery, and
   first-time bootstrap before the machine age key is available
 
 ## Age Recipient
@@ -17,14 +17,6 @@ need a PIN, touch, GPG agent, or logged-in user session.
 This key is separate from the OpenSSH host key at
 `/persist/etc/ssh/ssh_host_ed25519_key`. The SSH host key is only the SSH server
 identity and is not a SOPS recipient.
-
-Generate it once with:
-
-```sh
-sudo install -d -m 700 /persist/etc/sops /persist/etc/sops/age
-sudo age-keygen -o /persist/etc/sops/age/keys.txt
-sudo chmod 600 /persist/etc/sops/age/keys.txt
-```
 
 Show the public recipient with:
 
@@ -86,49 +78,25 @@ Export the public key for backup/import on other machines:
 gpg --armor --export YOUR_KEY_FINGERPRINT > yubikey-openpgp-public.asc
 ```
 
-Then add the encryption subkey fingerprint to `.sops.yaml` as the `pgp`
-recipient for `secrets/x1c-g9.yaml`:
-
-```yaml
-creation_rules:
-  - path_regex: secrets/x1c-g9\.yaml$
-    age: age1ucfachl45fkl66fpmp5q6a406j9kwe6fc5fcuq46tphzllpt043q53pzav
-    pgp: "YOUR_YUBIKEY_OPENPGP_ENCRYPTION_SUBKEY_FINGERPRINT"
-```
-
-Update the encrypted file keys after adding the real fingerprint:
+To enroll an additional recovery key, append its encryption subkey fingerprint
+to the existing comma-separated `pgp` value for this host in `.sops.yaml`.
+With a current recipient available for decryption, update the encrypted file.
 
 ```sh
 sops updatekeys secrets/x1c-g9.yaml
 ```
 
-## Secret File Shape
+## Updating the authentication secrets
 
-Create `secrets/x1c-g9.yaml` with these keys before encrypting it with `sops`:
-
-```yaml
-drew-password-hash: "$y$..."
-pam-u2f-keys: |
-  drew:<pamu2fcfg output>
-```
+The encrypted `secrets/x1c-g9.yaml` contains a `drew-password-hash` and a
+`pam-u2f-keys` mapping. To replace either value, open the existing file with
+`sops edit secrets/x1c-g9.yaml`.
 
 Generate the values with:
 
 ```sh
 mkpasswd -m yescrypt
 pamu2fcfg -u drew
-```
-
-Then encrypt the file. The repository `.sops.yaml` selects the host recipient:
-
-```sh
-sops --encrypt --in-place secrets/x1c-g9.yaml
-```
-
-Re-encrypt/update recipients whenever `.sops.yaml` changes:
-
-```sh
-sops updatekeys secrets/x1c-g9.yaml
 ```
 
 ## Verification
@@ -146,8 +114,6 @@ Verify user editing/recovery access through the YubiKey recipient:
 sops --decrypt secrets/x1c-g9.yaml >/dev/null
 ```
 
-Verify root/system activation access through the machine age key:
-
-```sh
-sudo SOPS_AGE_KEY_FILE=/persist/etc/sops/age/keys.txt sops --decrypt secrets/x1c-g9.yaml >/dev/null
-```
+To verify unattended activation, use the isolated age-key check in the
+[installation guide](../INSTALL.md#restore-the-sops-identity-before-installing).
+On the installed system, set `machine_key=/persist/etc/sops/age/keys.txt` as root.
