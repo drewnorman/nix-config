@@ -73,6 +73,7 @@ in
       tailwindcss-language-server
       typescript-language-server
       vscode-langservers-extracted
+      vue-language-server
       yazi
     ];
 
@@ -96,6 +97,7 @@ in
       nix = true;
       tailwind = true;
       typescript = true;
+      vuePluginLocation = "${pkgs.vue-language-server}/lib/language-tools/packages/language-server";
       vscode = true;
     };
   };
