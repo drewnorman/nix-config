@@ -4,13 +4,13 @@ install-hooks:
     git config core.hooksPath .githooks
 
 switch:
-    nh os switch
+    nh os switch .
 
 build:
-    nh os build
+    nh os build .
 
 boot:
-    nh os boot
+    nh os boot .
 
 check:
     nix flake check
