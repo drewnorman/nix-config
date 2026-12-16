@@ -971,20 +971,9 @@ in
       '';
       "htop/htoprc".source = ./config/htop/htoprc;
       "mako/config".text = theme.makoConfig;
-      "sway/config".text =
-        builtins.replaceStrings
-          [
-            "output * bg $HOME/.local/share/wallpapers/white.jpg fill"
-            "include $HOME/.config/sway/config.local"
-            "bar {\n    swaybar_command waybar\n}"
-          ]
-          [
-            "# Wallpaper is applied after config.local so output geometry is already set."
-            "include $HOME/.config/sway/config.local\n${swayWallpaperConfig}"
-            "# Top bar is provided by AGS."
-          ]
-          (builtins.readFile ./config/sway/config);
+      "sway/config".source = ./config/sway/config;
       "sway/config.local".source = ./config/sway/config.local;
+      "sway/wallpapers.conf".text = swayWallpaperConfig;
       "wofi/config".source = ./config/wofi/config;
       "wofi/style.css".text = theme.wofiStyle;
       "yazi/keymap.toml".source = ./config/yazi/keymap.toml;
