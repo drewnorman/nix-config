@@ -64,6 +64,7 @@ in
       jdt-language-server
       lua-language-server
       nixd
+      nixfmt
       phpPackages.php-cs-fixer
       prettier
       prettierd

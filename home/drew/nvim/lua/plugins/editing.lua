@@ -123,16 +123,18 @@ return {
             },
         },
         config = function()
+            local prettier = { "prettierd", "prettier", stop_after_first = true }
             require("conform").setup({
                 formatters_by_ft = {
                     lua        = { "stylua" },
-                    javascript = { "prettierd", "prettier" },
-                    typescript = { "prettierd", "prettier" },
-                    vue        = { "prettierd", "prettier" },
-                    css        = { "prettierd", "prettier" },
+                    javascript = prettier,
+                    typescript = prettier,
+                    vue        = prettier,
+                    css        = prettier,
                     haskell    = { "fourmolu" },
-                    html       = { "prettierd", "prettier" },
-                    json       = { "prettierd", "prettier" },
+                    html       = prettier,
+                    json       = prettier,
+                    nix        = { "nixfmt" },
                     php        = { "php-cs-fixer" },
                     rust       = { "rustfmt" },
                 },
