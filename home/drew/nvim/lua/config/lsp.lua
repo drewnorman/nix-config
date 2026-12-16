@@ -95,7 +95,19 @@ if nix(false, "info", "lsp", "tailwind") then
 end
 
 if nix(false, "info", "lsp", "typescript") then
-    servers.ts_ls = default_config
+    servers.ts_ls = vim.tbl_deep_extend("force", default_config, {
+        filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact", "vue" },
+        init_options = {
+            plugins = {
+                {
+                    name = "@vue/typescript-plugin",
+                    location = nix(nil, "info", "lsp", "vuePluginLocation"),
+                    languages = { "vue" },
+                    configNamespace = "typescript",
+                },
+            },
+        },
+    })
     servers.vue_ls = default_config
 end
 
