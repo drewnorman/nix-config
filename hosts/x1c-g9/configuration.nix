@@ -67,7 +67,6 @@
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      jack.enable = true;
       extraConfig.pipewire-pulse."90-meet-bus" = {
         "pulse.cmd" = [
           {
@@ -277,6 +276,7 @@
     pass
     patch
     perl
+    pipewire.jack
     pkg-config
     podman-compose
     python3Packages.openpyxl
