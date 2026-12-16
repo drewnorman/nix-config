@@ -76,6 +76,8 @@
         };
       };
 
+      checks.${system}.btrfs-rollback = import ./tests/btrfs-rollback.nix { inherit pkgs impermanence; };
+
       devShells.${system}.default = import ./shell.nix {
         inherit pkgs;
       };
