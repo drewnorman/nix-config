@@ -7,7 +7,7 @@ return {
             { "<leader>jl", "<Plug>(leap-forward-till)",  mode = { "n", "x", "o" }, remap = true, desc = "Leap forward till" },
             { "<leader>jk", "<Plug>(leap-backward)",      mode = { "n", "x", "o" }, remap = true, desc = "Leap backward" },
             { "<leader>jh", "<Plug>(leap-backward-till)", mode = { "n", "x", "o" }, remap = true, desc = "Leap backward till" },
-            { "<leader>jw", "<Plug>(leap-cross-window)",  mode = { "n", "x", "o" }, remap = true, desc = "Leap window" },
+            { "<leader>jw", "<Plug>(leap-from-window)",   mode = { "n", "x", "o" }, remap = true, desc = "Leap window" },
         },
         config = function()
             require("leap").opts.vim_opts["go.ignorecase"] = false

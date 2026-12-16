@@ -26,11 +26,6 @@ end, vim.tbl_extend("force", opts, { desc = "Notes todo" }))
 -- Backslash as fallback comma (comma is leader).
 map({ "n", "x", "o" }, "\\", ",", opts)
 
--- Open init.lua in a vertical split for editing.
-map("n", "<leader>ev", function()
-    vim.cmd("vsplit " .. vim.fn.fnameescape(vim.env.MYVIMRC))
-end, vim.tbl_extend("force", opts, { desc = "Edit config" }))
-
 map("n", "<leader>hl", function()
     if vim.v.hlsearch == 1 and vim.o.hlsearch then
         vim.cmd.nohlsearch()
