@@ -254,6 +254,7 @@ let
 
   lockScreen = pkgs.writeShellScriptBin "lock-screen" ''
     ${pkgs.swaylock-effects}/bin/swaylock \
+      --daemonize \
       --screenshots \
       --clock \
       --indicator \
