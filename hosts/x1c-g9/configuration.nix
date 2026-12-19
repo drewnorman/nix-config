@@ -121,6 +121,9 @@
     };
   };
 
+  # Use Mako's packaged D-Bus service after Sway imports the Wayland environment.
+  systemd.user.targets.sway-session.wants = [ "mako.service" ];
+
   systemd.network = {
     enable = true;
     networks."25-wireless" = {
