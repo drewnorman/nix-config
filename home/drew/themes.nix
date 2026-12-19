@@ -3,8 +3,6 @@
 }:
 
 let
-  noHash = color: builtins.substring 1 6 color;
-
   papercolor = {
     light = {
       id = "papercolor-light";
@@ -351,10 +349,10 @@ let
     height=300
     margin=15
     padding=10
-    border-color=${noHash palette.accent}FF
+    border-color=${palette.accent}FF
     border-size=1
-    background-color=${noHash palette.background}FF
-    text-color=${noHash palette.foreground}FF
+    background-color=${palette.background}FF
+    text-color=${palette.foreground}FF
     font=Inconsolata Medium 11
   '';
 

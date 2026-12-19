@@ -76,7 +76,10 @@
         };
       };
 
-      checks.${system}.btrfs-rollback = import ./tests/btrfs-rollback.nix { inherit pkgs impermanence; };
+      checks.${system} = {
+        btrfs-rollback = import ./tests/btrfs-rollback.nix { inherit pkgs impermanence; };
+        mako-themes = import ./tests/mako-themes.nix { inherit pkgs; };
+      };
 
       devShells.${system}.default = import ./shell.nix {
         inherit pkgs;

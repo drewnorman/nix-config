@@ -208,15 +208,6 @@ let
       user_systemctl try-restart xdg-desktop-portal-gtk.service
       user_systemctl try-restart xdg-desktop-portal-wlr.service
 
-      if ${pkgs.procps}/bin/pgrep -x mako >/dev/null 2>&1; then
-        ${pkgs.procps}/bin/pkill -TERM -x mako >/dev/null 2>&1 || true
-        if [ "$has_sway" -eq 1 ]; then
-          ${pkgs.sway}/bin/swaymsg exec ${pkgs.mako}/bin/mako >/dev/null 2>&1 || true
-        else
-          ${pkgs.util-linux}/bin/setsid -f ${pkgs.mako}/bin/mako >/dev/null 2>&1 || true
-        fi
-      fi
-
       stamp="$(${pkgs.coreutils}/bin/date +%s)"
 
       if [ "$has_sway" -eq 1 ] && ${pkgs.procps}/bin/pgrep -x firefox >/dev/null 2>&1; then
@@ -970,7 +961,18 @@ in
         WantedBy=default.target
       '';
       "htop/htoprc".source = ./config/htop/htoprc;
-      "mako/config".text = theme.makoConfig;
+      "mako/config" = {
+        text = theme.makoConfig;
+        onChange = ''
+          # Home Manager also runs before the graphical session exists.
+          (
+            export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+            if [ -S "$XDG_RUNTIME_DIR/bus" ] && ${pkgs.systemd}/bin/systemctl --user is-active --quiet mako.service; then
+              ${pkgs.systemd}/bin/systemctl --user reload mako.service
+            fi
+          )
+        '';
+      };
       "sway/config".source = ./config/sway/config;
       "sway/config.local".source = ./config/sway/config.local;
       "sway/wallpapers.conf".text = swayWallpaperConfig;
