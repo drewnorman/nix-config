@@ -30,22 +30,12 @@ in
     };
   };
 
-  security.pam.services.sudo.u2f = {
-    enable = hasSecretsFile;
-    control = "sufficient";
-  };
-  security.pam.services.login.u2f = {
-    enable = hasSecretsFile;
-    control = "sufficient";
-  };
-  security.pam.services.swaylock.u2f = {
-    enable = hasSecretsFile;
-    control = "sufficient";
-  };
-  security.pam.services.swaylock-effects.u2f = {
-    enable = hasSecretsFile;
-    control = "sufficient";
-  };
+  security.pam.services = lib.genAttrs [ "sudo" "login" "swaylock" "swaylock-effects" ] (_: {
+    u2f = {
+      enable = hasSecretsFile;
+      control = "sufficient";
+    };
+  });
 
   programs.gnupg.agent = {
     enable = true;
