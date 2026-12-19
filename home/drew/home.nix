@@ -13,7 +13,6 @@ let
   gtkColorScheme = if isDark then "prefer-dark" else "default";
   gtkThemeName = if isDark then "Adwaita-dark" else "Adwaita";
   gtkThemeEnv = if isDark then "Adwaita:dark" else "Adwaita";
-  firefoxDarkMode = if isDark then 1 else 0;
   papercolorLightTheme = import ./themes.nix { variant = "light"; };
   papercolorDarkTheme = import ./themes.nix { variant = "dark"; };
   wallpaperFallback = ./assets/wallpapers/white.jpg;
@@ -297,6 +296,7 @@ in
     inputs.ags.homeManagerModules.default
     ./modules/codex-desktop.nix
     ./modules/neovim.nix
+    (import ./modules/firefox.nix { inherit lib isDark; })
   ];
 
   home = {
@@ -477,15 +477,6 @@ in
   programs.home-manager.enable = true;
 
   programs.chromium.enable = true;
-
-  home.file.".mozilla/firefox/work/user.js".text = ''
-    // Preserve site sessions, including Slack, across Firefox restarts.
-    user_pref("privacy.clearOnShutdown.cookies", false);
-    user_pref("privacy.clearOnShutdown.offlineApps", false);
-    user_pref("privacy.clearOnShutdown_v2.cookiesAndStorage", false);
-    user_pref("privacy.sanitize.pending", "[]");
-    user_pref("ui.systemUsesDarkTheme", ${toString firefoxDarkMode});
-  '';
 
   home.pointerCursor = {
     enable = true;
