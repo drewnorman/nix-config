@@ -245,7 +245,6 @@
     bind
     binutils
     bison
-    bridge-utils
     curl
     dnsmasq
     efibootmgr
