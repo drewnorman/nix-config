@@ -149,3 +149,12 @@ The direct fallback command is:
 ```sh
 sudo nixos-rebuild switch --flake .#x1c-g9
 ```
+
+### Existing installations adding KiCad persistence
+
+Before the first switch that adds KiCad bind mounts, quit KiCad and run
+`scripts/migrate-kicad.sh --check` as Drew. If the source directories are
+present and there are no conflicts, run `scripts/migrate-kicad.sh --apply`.
+It copies missing trees under `/persist`, verifies their contents and leaves
+the originals in place. Resolve any differences before switching or rebooting.
+Fresh installations do not need this migration.
