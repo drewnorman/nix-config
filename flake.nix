@@ -79,6 +79,10 @@
       checks.${system} = {
         btrfs-rollback = import ./tests/btrfs-rollback.nix { inherit pkgs impermanence; };
         mako-themes = import ./tests/mako-themes.nix { inherit pkgs; };
+        application-persistence = import ./tests/application-persistence.nix {
+          inherit pkgs;
+          home = inputs.self.nixosConfigurations.x1c-g9.config.home-manager.users.drew.home;
+        };
       };
 
       devShells.${system}.default = import ./shell.nix {
