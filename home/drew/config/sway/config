@@ -47,7 +47,7 @@ include $HOME/.config/sway/wallpapers.conf
 # your displays after another 300 seconds, and turn your screens back on when
 # resumed. It will also lock your screen before your computer goes to sleep.
 exec swayidle -w \
-         timeout 300 'lock-screen' \
+         timeout 300 'lock-screen --idle' \
          timeout 600 'swaymsg "output * dpms off"' resume 'swaymsg "output * dpms on"' \
          before-sleep 'lock-screen'
 

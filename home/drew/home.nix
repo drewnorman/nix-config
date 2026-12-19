@@ -183,7 +183,13 @@ let
   '';
 
   lockScreen = pkgs.writeShellScriptBin "lock-screen" ''
-    ${pkgs.swaylock-effects}/bin/swaylock \
+    # Only the idle timeout allows accidental input to dismiss the lock.
+    grace=0
+    if [ "''${1:-}" = "--idle" ]; then
+      grace=2
+    fi
+
+    exec ${pkgs.swaylock-effects}/bin/swaylock \
       --daemonize \
       --screenshots \
       --clock \
@@ -203,7 +209,7 @@ let
       --text-ver-color ${theme.lockVer} \
       --text-wrong-color ${theme.lockWrong} \
       --layout-text-color ${theme.lockText} \
-      --grace 2 \
+      --grace "$grace" \
       --fade-in 0.2
   '';
 
