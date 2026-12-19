@@ -45,3 +45,6 @@ update-codex-desktop:
 
     trap - ERR INT TERM
     rm -f "$lock_backup"
+
+baseline seconds="30":
+    ./scripts/workstation-baseline.sh {{quote(seconds)}}
