@@ -13,7 +13,6 @@ let
   gtkColorScheme = if isDark then "prefer-dark" else "default";
   gtkThemeName = if isDark then "Adwaita-dark" else "Adwaita";
   gtkThemeEnv = if isDark then "Adwaita:dark" else "Adwaita";
-  firefoxDarkMode = if isDark then 1 else 0;
   papercolorLightTheme = import ./themes.nix { variant = "light"; };
   papercolorDarkTheme = import ./themes.nix { variant = "dark"; };
   wallpaperFallback = ./assets/wallpapers/white.jpg;
@@ -62,15 +61,12 @@ let
   refreshThemeSession = pkgs.writeShellApplication {
     name = "drew-refresh-theme-session";
     runtimeInputs = with pkgs; [
-      bash
       coreutils
       dbus
       glib
-      procps
       sway
       systemd
       tmux
-      util-linux
     ];
     text = ''
       set -u
@@ -158,67 +154,10 @@ let
         fi
       }
 
-      delayed_user_unit() {
-        unit="$1"
-        command="$2"
-
-        if [ "$has_user_bus" -ne 1 ]; then
-          return 0
-        fi
-
-        env_args=(
-          "--setenv=XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR"
-          "--setenv=DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS"
-          "--setenv=GTK_THEME=$GTK_THEME"
-          "--setenv=DREW_THEME=$DREW_THEME"
-          "--setenv=DREW_THEME_NAME=$DREW_THEME_NAME"
-          "--setenv=DREW_THEME_VARIANT=$DREW_THEME_VARIANT"
-        )
-
-        if [ -n "''${SWAYSOCK:-}" ]; then
-          env_args+=("--setenv=SWAYSOCK=$SWAYSOCK")
-        fi
-        if [ -n "''${WAYLAND_DISPLAY:-}" ]; then
-          env_args+=("--setenv=WAYLAND_DISPLAY=$WAYLAND_DISPLAY")
-        fi
-        if [ -n "''${DISPLAY:-}" ]; then
-          env_args+=("--setenv=DISPLAY=$DISPLAY")
-        fi
-
-        ${pkgs.systemd}/bin/systemd-run --user --collect --quiet \
-          --unit="$unit" \
-          "''${env_args[@]}" \
-          ${pkgs.bash}/bin/bash -lc "$command" \
-          >/dev/null 2>&1 || true
-      }
-
-      async_command() {
-        unit="$1"
-        command="$2"
-
-        if [ "$has_user_bus" -eq 1 ]; then
-          delayed_user_unit "$unit" "$command"
-        else
-          ${pkgs.util-linux}/bin/setsid -f ${pkgs.bash}/bin/bash -lc "$command" >/dev/null 2>&1 || true
-        fi
-      }
-
       user_systemctl try-restart ags.service
       user_systemctl try-restart xdg-desktop-portal.service
       user_systemctl try-restart xdg-desktop-portal-gtk.service
       user_systemctl try-restart xdg-desktop-portal-wlr.service
-
-      stamp="$(${pkgs.coreutils}/bin/date +%s)"
-
-      if [ "$has_sway" -eq 1 ] && ${pkgs.procps}/bin/pgrep -x firefox >/dev/null 2>&1; then
-        async_command "drew-theme-restart-firefox-$stamp" \
-          '${pkgs.procps}/bin/pkill -TERM -x firefox >/dev/null 2>&1 || true; for _ in 1 2 3 4 5; do ${pkgs.procps}/bin/pgrep -x firefox >/dev/null 2>&1 || break; sleep 1; done; ${pkgs.sway}/bin/swaymsg exec ${pkgs.firefox}/bin/firefox >/dev/null 2>&1 || true'
-      fi
-
-      if [ "$has_sway" -eq 1 ] && ${pkgs.procps}/bin/pgrep -x chromium >/dev/null 2>&1; then
-        async_command "drew-theme-restart-chromium-$stamp" \
-          '${pkgs.procps}/bin/pkill -TERM -x chromium >/dev/null 2>&1 || true; for _ in 1 2 3 4 5; do ${pkgs.procps}/bin/pgrep -x chromium >/dev/null 2>&1 || break; sleep 1; done; ${pkgs.sway}/bin/swaymsg exec ${pkgs.chromium}/bin/chromium >/dev/null 2>&1 || true'
-      fi
     '';
   };
 
@@ -357,6 +296,7 @@ in
     inputs.ags.homeManagerModules.default
     ./modules/codex-desktop.nix
     ./modules/neovim.nix
+    (import ./modules/firefox.nix { inherit lib isDark; })
   ];
 
   home = {
@@ -537,15 +477,6 @@ in
   programs.home-manager.enable = true;
 
   programs.chromium.enable = true;
-
-  home.file.".mozilla/firefox/work/user.js".text = ''
-    // Preserve site sessions, including Slack, across Firefox restarts.
-    user_pref("privacy.clearOnShutdown.cookies", false);
-    user_pref("privacy.clearOnShutdown.offlineApps", false);
-    user_pref("privacy.clearOnShutdown_v2.cookiesAndStorage", false);
-    user_pref("privacy.sanitize.pending", "[]");
-    user_pref("ui.systemUsesDarkTheme", ${toString firefoxDarkMode});
-  '';
 
   home.pointerCursor = {
     enable = true;

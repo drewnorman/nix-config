@@ -50,6 +50,7 @@
         inherit system;
         config.allowUnfree = true;
       };
+      home = inputs.self.nixosConfigurations.x1c-g9.config.home-manager.users.drew.home;
       homeManagerConfig = {
         home-manager.useGlobalPkgs = true;
         home-manager.useUserPackages = true;
@@ -80,8 +81,10 @@
         btrfs-rollback = import ./tests/btrfs-rollback.nix { inherit pkgs impermanence; };
         mako-themes = import ./tests/mako-themes.nix { inherit pkgs; };
         application-persistence = import ./tests/application-persistence.nix {
-          inherit pkgs;
-          home = inputs.self.nixosConfigurations.x1c-g9.config.home-manager.users.drew.home;
+          inherit pkgs home;
+        };
+        firefox-profiles = import ./tests/firefox-profiles.nix {
+          inherit pkgs home;
         };
       };
 
