@@ -1,0 +1,127 @@
+# @id@-inspired Yazi theme.
+
+[app]
+overall = { bg = "@background@" }
+
+[mgr]
+cwd             = { fg = "@accentAlt@", bold = true }
+find_keyword    = { fg = "@green@", bg = "@mutedBackground@" }
+find_position   = { fg = "@orange@", bg = "@mutedBackground@" }
+symlink_target  = { fg = "@mutedForeground@", italic = true }
+marker_copied   = { fg = "@green@", bg = "@mutedBackground@" }
+marker_cut      = { fg = "@red@", bg = "@mutedBackground@" }
+marker_marked   = { fg = "@purple@", bg = "@mutedBackground@" }
+marker_selected = { fg = "@blue@", bg = "@mutedBackground@" }
+count_copied    = { fg = "@green@", bg = "@mutedBackground@" }
+count_cut       = { fg = "@red@", bg = "@mutedBackground@" }
+count_selected  = { fg = "@blue@", bg = "@mutedBackground@" }
+border_symbol   = "|"
+border_style    = { fg = "@accentAlt@" }
+
+[indicator]
+parent  = { fg = "@accent@", bg = "@mutedBackground@" }
+current = { fg = "@accentAlt@", bg = "@mutedBackground@" }
+preview = { fg = "@accent@", bg = "@mutedBackground@" }
+padding = { open = "█", close = "█" }
+
+[tabs]
+active    = { fg = "@background@", bg = "@accentAlt@", bold = true }
+inactive  = { fg = "@statusForeground@", bg = "@subtleBackground@" }
+sep_inner = { open = "[", close = "]" }
+sep_outer = { open = "", close = "" }
+
+[mode]
+normal_main = { fg = "@background@", bg = "@accentAlt@", bold = true }
+normal_alt  = { fg = "@accentAlt@", bg = "@mutedBackground@" }
+select_main = { fg = "@background@", bg = "@green@", bold = true }
+select_alt  = { fg = "@green@", bg = "@mutedBackground@" }
+unset_main  = { fg = "@background@", bg = "@purple@", bold = true }
+unset_alt   = { fg = "@purple@", bg = "@mutedBackground@" }
+
+[status]
+overall         = { fg = "@statusForeground@", bg = "@statusBackground@" }
+sep_left        = { open = "", close = "" }
+sep_right       = { open = "", close = "" }
+perm_type       = { fg = "@accent@" }
+perm_read       = { fg = "@green@" }
+perm_write      = { fg = "@orange@" }
+perm_exec       = { fg = "@red@" }
+perm_sep        = { fg = "@mutedForeground@" }
+progress_label  = { fg = "@statusForeground@", bold = true }
+progress_normal = { fg = "@accentAlt@", bg = "@subtleBackground@" }
+progress_error  = { fg = "@red@", bg = "@subtleBackground@" }
+
+[which]
+cols            = 3
+mask            = { bg = "@mutedBackground@" }
+cand            = { fg = "@blue@", bold = true }
+rest            = { fg = "@mutedForeground@" }
+desc            = { fg = "@statusForeground@" }
+separator       = " -> "
+separator_style = { fg = "@mutedForeground@" }
+
+[confirm]
+border     = { fg = "@accentAlt@" }
+title      = { fg = "@green@", bold = true }
+body       = { fg = "@statusForeground@" }
+list       = { fg = "@statusForeground@" }
+btn_yes    = { fg = "@background@", bg = "@green@", bold = true }
+btn_no     = { fg = "@statusForeground@", bg = "@subtleBackground@" }
+btn_labels = [ " yes ", " no " ]
+
+[spot]
+border   = { fg = "@accentAlt@" }
+title    = { fg = "@green@", bold = true }
+tbl_col  = { fg = "@blue@", bg = "@mutedBackground@" }
+tbl_cell = { fg = "@statusForeground@", bg = "@mutedBackground@" }
+
+[notify]
+title_info  = { fg = "@blue@", bold = true }
+title_warn  = { fg = "@orange@", bold = true }
+title_error = { fg = "@red@", bold = true }
+
+[pick]
+border   = { fg = "@accentAlt@" }
+active   = { fg = "@background@", bg = "@accent@" }
+inactive = { fg = "@statusForeground@" }
+
+[input]
+border   = { fg = "@accentAlt@" }
+title    = { fg = "@green@", bold = true }
+value    = { fg = "@statusForeground@" }
+selected = { fg = "@background@", bg = "@accent@" }
+
+[cmp]
+border       = { fg = "@accentAlt@" }
+active       = { fg = "@background@", bg = "@accent@" }
+inactive     = { fg = "@statusForeground@" }
+icon_file    = "f"
+icon_folder  = "d"
+icon_command = "$"
+
+[tasks]
+border  = { fg = "@accentAlt@" }
+title   = { fg = "@green@", bold = true }
+hovered = { fg = "@background@", bg = "@accent@" }
+
+[help]
+on         = { fg = "@blue@", bold = true }
+run        = { fg = "@purple@" }
+desc       = { fg = "@statusForeground@" }
+hovered    = { fg = "@background@", bg = "@accent@" }
+footer     = { fg = "@mutedForeground@", bg = "@mutedBackground@" }
+icon_info  = "i"
+icon_warn  = "!"
+icon_error = "x"
+
+[filetype]
+rules = [
+  { mime = "image/*", fg = "@orange@" },
+  { mime = "{audio,video}/*", fg = "@purple@" },
+  { mime = "application/{zip,tar,gzip,xz,7z,rar}", fg = "@yellow@" },
+  { mime = "inode/empty", fg = "@mutedForeground@" },
+  { url = "*", is = "orphan", fg = "@red@" },
+  { url = "*", is = "exec", fg = "@green@" },
+  { url = "*/", fg = "@accent@", bold = true },
+  { url = "*", fg = "@statusForeground@" },
+]

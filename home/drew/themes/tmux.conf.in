@@ -1,0 +1,24 @@
+# --- colors (@id@) ---
+
+# pane borders
+set -g pane-border-style "fg=@subtleBackground@"
+set -g pane-active-border-style "fg=@accent@"
+
+# status bar
+set -g status on
+set -g status-position bottom
+set -g status-style "bg=@statusBackground@,fg=@statusForeground@"
+set -g status-left-length 30
+set -g status-right-length 50
+
+set -g status-left "#[bg=@accent@,fg=@selectionForeground@] #{session_name} #[bg=@statusBackground@,fg=@statusForeground@] "
+set -g status-right "#[fg=@subtleBackground@]| #[fg=@statusForeground@]%Y-%m-%d %H:%M "
+
+# window list
+setw -g window-status-style "bg=@statusBackground@,fg=@subtleBackground@"
+setw -g window-status-format " #I:#W "
+setw -g window-status-current-style "bg=@accent@,fg=@selectionForeground@"
+setw -g window-status-current-format " #I:#W "
+
+# message / command prompt
+set -g message-style "bg=@accent@,fg=@selectionForeground@"

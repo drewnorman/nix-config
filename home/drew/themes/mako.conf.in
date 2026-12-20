@@ -1,0 +1,9 @@
+width=400
+height=300
+margin=15
+padding=10
+border-color=@accent@FF
+border-size=1
+background-color=@background@FF
+text-color=@foreground@FF
+font=Inconsolata Medium 11

@@ -90,6 +90,7 @@
         lint = import ./tests/lint.nix { inherit pkgs drew; };
         btrfs-rollback = import ./tests/btrfs-rollback.nix { inherit pkgs impermanence; };
         mako-themes = import ./tests/mako-themes.nix { inherit pkgs; };
+        desktop-themes = import ./tests/desktop-themes.nix { inherit pkgs; };
         application-persistence = import ./tests/application-persistence.nix {
           inherit pkgs home;
         };
