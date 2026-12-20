@@ -171,7 +171,6 @@
         gammastep
         grim
         mako
-        xdg-desktop-portal-wlr
         slurp
         swayidle
         swaylock-effects
@@ -185,11 +184,7 @@
 
   xdg.portal = {
     enable = true;
-    wlr.enable = true;
-    extraPortals = with pkgs; [
-      xdg-desktop-portal-gtk
-      xdg-desktop-portal-wlr
-    ];
+    # Sway already registers GTK and wlr. Override only interface selection.
     config = {
       common = {
         default = [
