@@ -1,0 +1,54 @@
+@define-color theme_fg_color @foreground@;
+@define-color theme_text_color @foreground@;
+@define-color theme_selected_fg_color @foreground@;
+@define-color theme_selected_bg_color transparent;
+
+* {
+  font-family: "Inconsolata Medium", monospace;
+  color: @foreground@;
+}
+
+#entry,
+flowboxchild {
+  color: @foreground@;
+}
+
+#entry:selected,
+#entry:selected:focus,
+#entry:selected:hover,
+flowboxchild:selected,
+flowboxchild:selected:focus,
+flowboxchild:selected:hover {
+  background-color: transparent;
+  border-left: 3px solid @accent@;
+  color: @foreground@;
+}
+
+#selected,
+#selected #text,
+#selected label,
+#selected *,
+#text:selected,
+#text:focus,
+label,
+label:selected {
+  color: @foreground@;
+}
+
+#input {
+  background-color: @wofiBackground@;
+  color: @foreground@;
+  border: none;
+  border-radius: 0px;
+}
+
+#text {
+  margin-left: 1em;
+  color: @foreground@;
+}
+
+window {
+  background-color: @wofiBackground@;
+  color: @foreground@;
+  border-radius: 0px;
+}
