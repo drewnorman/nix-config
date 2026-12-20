@@ -40,72 +40,28 @@ let
     output HDMI-A-1 bg $HOME/.local/share/wallpapers/${theme.id}/HDMI-A-1.jpg fill
     output DP-2 bg $HOME/.local/share/wallpapers/${theme.id}/DP-2.jpg fill
   '';
-  waybarGammastepStatus = pkgs.writeShellScriptBin "waybar-gammastep-status" ''
-        status="$(${pkgs.gammastep}/bin/gammastep -p -c "$HOME/.config/gammastep/config.ini" 2>&1 || true)"
-
-        if systemctl --user is-active --quiet gammastep.service; then
-          running="Running"
-          class="unknown"
-        else
-          running="Stopped"
-          class="stopped"
-        fi
-
-        period="$(printf '%s\n' "$status" | ${pkgs.gnused}/bin/sed -n 's/^.*Period:[[:space:]]*//p' | ${pkgs.coreutils}/bin/head -n1)"
-        temperature="$(printf '%s\n' "$status" | ${pkgs.gnused}/bin/sed -n 's/^.*Color temperature:[[:space:]]*//p' | ${pkgs.coreutils}/bin/head -n1)"
-        brightness="$(printf '%s\n' "$status" | ${pkgs.gnused}/bin/sed -n 's/^.*Brightness:[[:space:]]*//p' | ${pkgs.coreutils}/bin/head -n1)"
-
-        [ -n "$period" ] || period="Unknown"
-        [ -n "$temperature" ] || temperature="Unknown"
-        [ -n "$brightness" ] || brightness="Unknown"
-
-        if [ "$running" = "Running" ]; then
-          case "$period" in
-            Daytime) class="daytime" ;;
-            Night) class="night" ;;
-            Transition) class="transition" ;;
-            *) class="unknown" ;;
-          esac
-        fi
-
-        case "$class" in
-          daytime) icon="󱩎" ;;
-          night) icon="󱩍" ;;
-          transition) icon="󱩏" ;;
-          *) icon="󱩐" ;;
-        esac
-
-        tooltip="Gammastep: $running
-    Period: $period
-    Temperature: $temperature
-    Brightness: $brightness"
-
-          ${pkgs.jq}/bin/jq -cn \
-            --arg text "$icon" \
-            --arg tooltip "$tooltip" \
-            --arg class "$class" \
-            '{text: $text, tooltip: $tooltip, class: $class}'
-  '';
-
-  waybarGammastepToggle = pkgs.writeShellScriptBin "waybar-gammastep-toggle" ''
-    if systemctl --user is-active --quiet gammastep.service; then
-      ${pkgs.libnotify}/bin/notify-send -t 5000 "Gammastep disabling..."
-      systemctl --user stop gammastep.service
-      ${pkgs.libnotify}/bin/notify-send -t 3000 "Gammastep disabled."
-    else
-      ${pkgs.libnotify}/bin/notify-send -t 5000 "Gammastep enabling..."
-      systemctl --user start gammastep.service
-      ${pkgs.libnotify}/bin/notify-send -t 3000 "Gammastep enabled."
-    fi
-
-    ${pkgs.coreutils}/bin/sleep 0.5
-  '';
-
+  gammastepStatus = pkgs.writeShellApplication {
+    name = "gammastep-status";
+    runtimeInputs = with pkgs; [
+      gammastep
+      jq
+      systemd
+    ];
+    text = builtins.readFile ../../scripts/gammastep-status.sh;
+  };
+  gammastepToggle = pkgs.writeShellApplication {
+    name = "gammastep-toggle";
+    runtimeInputs = with pkgs; [
+      systemd
+      libnotify
+    ];
+    text = builtins.readFile ../../scripts/gammastep-toggle.sh;
+  };
 in
 {
   home.packages = with pkgs; [
-    waybarGammastepToggle
-    waybarGammastepStatus
+    gammastepToggle
+    gammastepStatus
   ];
   services.gammastep = {
     enable = true;
