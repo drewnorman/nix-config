@@ -2,6 +2,8 @@ import { createState, With, type Accessor } from "ags"
 import app from "ags/gtk4/app"
 import Astal from "gi://Astal?version=4.0"
 import Gdk from "gi://Gdk?version=4.0"
+import GLib from "gi://GLib"
+import { gc } from "system"
 import Gtk from "gi://Gtk?version=4.0"
 import type { PopupName } from "../types"
 
@@ -12,6 +14,18 @@ export const closeAllPopups = () => {
     close()
   }
   setAnyPopupOpen(false)
+}
+
+// GJS sees small JS wrappers for comparatively large native GTK trees. Collect
+// discarded trees in batches at idle, after With has released their scopes.
+let discarded = 0
+function discardPanel() {
+  if (++discarded < 24) return
+  discarded = 0
+  GLib.idle_add(GLib.PRIORITY_LOW, () => {
+    gc()
+    return GLib.SOURCE_REMOVE
+  })
 }
 
 export function PopupWindow({
@@ -29,12 +43,13 @@ export function PopupWindow({
   render: () => JSX.Element
   register: (window: Astal.Window) => void
 }) {
+  const visible = popup((active) => active === name)
   const { TOP, RIGHT } = Astal.WindowAnchor
 
   return (
     <window
       $={register}
-      visible={popup((active: PopupName) => active === name)}
+      visible={visible}
       namespace="drew-top-bar-popup"
       name={`bar-popup-${connector}-${name}`}
       gdkmonitor={gdkmonitor}
@@ -47,7 +62,9 @@ export function PopupWindow({
       application={app}
     >
       <box class="popover" orientation={Gtk.Orientation.VERTICAL} spacing={8}>
-        <With value={popup}>{(active: PopupName) => (active === name ? render() : <box />)}</With>
+        <With value={visible} cleanup={discardPanel}>
+          {(active) => (active ? render() : null)}
+        </With>
       </box>
     </window>
   )
