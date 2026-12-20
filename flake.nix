@@ -106,7 +106,7 @@
         };
       };
 
-      devShells.${system}.default = import ./shell.nix {
+      devShells.${system} = import ./development-shells.nix {
         inherit pkgs;
       };
 
