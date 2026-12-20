@@ -1,4 +1,9 @@
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   imports = [
@@ -194,6 +199,12 @@
       sway."org.freedesktop.impl.portal.Settings" = "gtk";
     };
   };
+
+  # Linux 6.18 lacks the PIDFD coredump metadata required by systemd-coredumpd.
+  # Keep the pipe handler and its socket. Let other kernels use the upstream probe.
+  systemd.services.systemd-coredumpd.wantedBy = lib.mkIf (
+    lib.versions.majorMinor config.boot.kernelPackages.kernel.version == "6.18"
+  ) (lib.mkForce [ ]);
 
   systemd.coredump.settings.Coredump = {
     Storage = "none";
