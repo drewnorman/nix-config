@@ -2,7 +2,9 @@
 # Run from this checkout in Sway. Redirect stdout outside the repository.
 set -euo pipefail
 seconds=${1:-30}
-[[ $seconds =~ ^[1-9][0-9]*$ ]] || { echo "Expected a positive sample duration in seconds" >&2; exit 2; }
+[[ $seconds =~ ^[1-9][0-9]*$ ]] || {
+  echo "Expected a positive sample duration in seconds" >&2; exit 2
+}
 
 time evaluated=$(nix eval --no-write-lock-file --json .#nixosConfigurations.x1c-g9.config \
   --apply "$(cat tests/workstation-baseline.nix)")
@@ -14,7 +16,7 @@ ags_sample() {
   {
     systemctl --user show ags.service -p CPUUsageNSec -p MemoryCurrent -p TasksCurrent -p MainPID
     if [[ -n $group && -r /sys/fs/cgroup$group/cgroup.procs ]]; then
-      echo "Processes=$(wc -l < "/sys/fs/cgroup$group/cgroup.procs")"
+      echo "Processes=$(wc -l <"/sys/fs/cgroup$group/cgroup.procs")"
     fi
   } | jq -Rn '[inputs | split("=") | {(.[0]): (.[1] | tonumber)}] | add'
 }
