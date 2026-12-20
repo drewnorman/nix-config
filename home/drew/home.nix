@@ -302,6 +302,7 @@ in
     inputs.ags.homeManagerModules.default
     ./modules/codex-desktop.nix
     ./modules/neovim.nix
+    ./modules/kicad-templates.nix
     (import ./modules/firefox.nix { inherit lib isDark; })
   ];
 
