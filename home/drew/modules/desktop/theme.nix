@@ -44,6 +44,7 @@ let
 in
 {
   home.sessionVariables = sessionVariables;
+  systemd.user.sessionVariables = sessionVariables;
 
   home.pointerCursor = {
     enable = true;
