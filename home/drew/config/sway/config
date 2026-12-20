@@ -100,10 +100,10 @@ input * accel_profile flat
     bindsym $mod+Shift+s+r exec reboot
 
     # Screenshot all
-    bindsym $mod+Shift+p+a exec grim ~/pictures/$(date +%Y-%m-%d_%H-%m-%s).png
+    bindsym $mod+Shift+p+a exec grim ~/pictures/$(date +%Y-%m-%d_%H-%M-%S).png
 
     # Screenshot region
-    bindsym $mod+Shift+p+r exec grim -g "$(slurp)" ~/pictures/$(date +%Y-%m-%d_%H-%m-%s).png
+    bindsym $mod+Shift+p+r exec grim -g "$(slurp)" ~/pictures/$(date +%Y-%m-%d_%H-%M-%S).png
 
     # Toggle caps/escape keyswap
     bindsym $mod+Shift+k+s exec toggle-caps-escape
