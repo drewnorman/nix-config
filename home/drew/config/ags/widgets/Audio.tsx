@@ -6,22 +6,48 @@ import { ToolButton, Row } from "../components/Controls"
 import type { PopupProps } from "../types"
 
 const wp = Wp.get_default()
+const output = createBinding(wp, "defaultSpeaker", "description")
+const input = createBinding(wp, "defaultMicrophone", "description")
 const volume = createBinding(wp, "defaultSpeaker", "volume")
+const micVolume = createBinding(wp, "defaultMicrophone", "volume")
 const muted = createBinding(wp, "defaultSpeaker", "mute")
 const micMuted = createBinding(wp, "defaultMicrophone", "mute")
 
-export function AudioButton({ popup, setPopup }: PopupProps) {
+const outputName = output((d) => (d ? deviceLabel(wp.defaultSpeaker, d) : "Unavailable"))
+const inputName = input((d) => (d ? deviceLabel(wp.defaultMicrophone, d) : "Unavailable"))
+
+function status(level: number, isMuted: boolean) {
+  return `${Math.round(level * 100)}% · ${isMuted ? "Muted" : "Unmuted"}`
+}
+
+export function SpeakerButton({ popup, setPopup }: PopupProps) {
   const label = createComputed(() => {
     const level = volume() ?? 0
-    const icon = muted() ? "󰖁" : level < 0.34 ? "󰕿" : level < 0.67 ? "󰖀" : "󰕾"
-    return micMuted() ? icon + " 󰍭" : icon
+    return muted() ? "󰖁" : level < 0.34 ? "󰕿" : level < 0.67 ? "󰖀" : "󰕾"
   })
   return (
     <ToolButton
-      name="audio"
-      className="audio"
+      name="speaker"
+      className="speaker"
       label={label}
-      tooltipText={micMuted((m) => (m ? "Microphone muted" : "Audio"))}
+      tooltipText={createComputed(() =>
+        output() ? `Output: ${outputName()} · ${status(volume(), muted())}` : "Output unavailable",
+      )}
+      popup={popup}
+      setPopup={setPopup}
+    />
+  )
+}
+
+export function MicrophoneButton({ popup, setPopup }: PopupProps) {
+  return (
+    <ToolButton
+      name="microphone"
+      className="microphone"
+      label={micMuted((m) => (m ? "󰍭" : "󰍬"))}
+      tooltipText={createComputed(() =>
+        input() ? `Input: ${inputName()} · ${status(micVolume(), micMuted())}` : "Input unavailable",
+      )}
       popup={popup}
       setPopup={setPopup}
     />
@@ -60,11 +86,8 @@ function DeviceChoice({ device }: { device: Wp.Endpoint }) {
   )
 }
 
-export function AudioContent() {
+export function SpeakerContent() {
   const speakers = createBinding(wp, "audio", "speakers")
-  const microphones = createBinding(wp, "audio", "microphones")
-  const output = createBinding(wp, "defaultSpeaker", "description")
-  const input = createBinding(wp, "defaultMicrophone", "description")
   return (
     <box orientation={Gtk.Orientation.VERTICAL} spacing={8}>
       <label class="section-title" xalign={0} label="Output" />
@@ -87,14 +110,18 @@ export function AudioContent() {
           onChangeValue={({ value }: Astal.Slider) => wp.defaultSpeaker?.set_volume(value)}
         />
       </box>
-      <Row
-        label="Default"
-        value={output((d) => (d ? deviceLabel(wp.defaultSpeaker, d) : "Unavailable"))}
-        valueMaxWidthChars={32}
-      />
+      <Row label="Default" value={outputName} valueMaxWidthChars={32} />
       <For each={speakers((list) => list ?? [])}>
         {(device: Wp.Endpoint) => <DeviceChoice device={device} />}
       </For>
+    </box>
+  )
+}
+
+export function MicrophoneContent() {
+  const microphones = createBinding(wp, "audio", "microphones")
+  return (
+    <box orientation={Gtk.Orientation.VERTICAL} spacing={8}>
       <label class="section-title" xalign={0} label="Input" />
       <box spacing={8}>
         <button
@@ -108,11 +135,7 @@ export function AudioContent() {
           <label label="Mute" />
         </button>
       </box>
-      <Row
-        label="Default"
-        value={input((d) => (d ? deviceLabel(wp.defaultMicrophone, d) : "Unavailable"))}
-        valueMaxWidthChars={32}
-      />
+      <Row label="Default" value={inputName} valueMaxWidthChars={32} />
       <For each={microphones((list) => (list ?? []).filter(isMicrophone))}>
         {(device: Wp.Endpoint) => <DeviceChoice device={device} />}
       </For>
