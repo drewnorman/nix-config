@@ -27,6 +27,7 @@ pkgs.runCommand "workstation-lint"
       gawk
       python3
       typescript
+      nodejs
       sway-unwrapped
       fish
       lua5_1
@@ -37,8 +38,10 @@ pkgs.runCommand "workstation-lint"
     cd ${../.}
     deadnix --fail .
     statix check .
-    shellcheck home/drew/scripts/*.sh scripts/*.sh tests/*.sh .githooks/commit-msg
+    shellcheck home/drew/scripts/*.sh scripts/*.sh tests/*.sh tests/ags/*.sh .githooks/commit-msg
     bash tests/desktop-helpers.sh
+    tsc --noCheck --module commonjs --target es2023 --esModuleInterop --rootDir . --outDir "$TMPDIR/logic" tests/ags/logic.ts
+    node "$TMPDIR/logic/tests/ags/logic.js"
     fish --no-config --no-execute home/drew/config/fish/session.fish
     bash tests/sway-login.sh
     find home/drew/nvim -name '*.lua' -exec luac -p {} +

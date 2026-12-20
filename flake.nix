@@ -86,6 +86,11 @@
         };
       };
 
+      packages.${system}.check-desktop = import ./tests/ags-desktop.nix {
+        inherit pkgs drew;
+        pipewireConfig = workstation.config.environment.etc.pipewire.source;
+      };
+
       checks.${system} = {
         formatting = treefmt.config.build.check inputs.self;
         lint = import ./tests/lint.nix { inherit pkgs drew; };

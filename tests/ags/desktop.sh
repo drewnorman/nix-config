@@ -1,0 +1,249 @@
+#!/usr/bin/env bash
+set -euo pipefail
+dir=$(dirname "$0")
+if [[ $1 != inner ]]; then
+  root=$(mktemp -d)
+  trap 'rm -rf "$root"' EXIT
+  cp -rL "$AGS_CONFIG" "$root/ags"
+  chmod -R u+w "$root/ags"
+  cp "$1" "$root/ags/style.scss"
+  cp "$dir/fixture.ts" "$root/ags/"
+  sed -i '1iimport { requestHandler } from "./fixture"
+    /^app.start({/a\  requestHandler,' "$root/ags/app.tsx"
+  # Use a distinct config name so the host's Pulse drop-ins cannot load too.
+  mkdir -p "$root/config/pipewire/isolated.conf.d"
+  cp "$PULSE_CONFIG" "$root/config/pipewire/isolated.conf"
+  cp "$OBS_CONFIG" "$root/config/pipewire/isolated.conf.d/90-obs-bus.conf"
+  # The child can only see the disposable session and synthetic audio devices.
+  env -i PATH="$PATH" HOME="$root" USER="$(id -un)" XDG_RUNTIME_DIR="$root" \
+    XDG_CONFIG_HOME="$root/config" XDG_CACHE_HOME="$root/cache" XDG_STATE_HOME="$root/state" \
+    SWAY_BIN="$SWAY_BIN" GTK_USE_PORTAL=0 GDK_BACKEND=wayland GSK_RENDERER=cairo GTK_A11Y=none \
+    dbus-run-session --config-file="$dir/private.conf" -- bash "$0" inner
+  exit
+fi
+[[ $HOME == "$XDG_RUNTIME_DIR" && -f $HOME/ags/fixture.ts && ! -e $HOME/pipewire-0 ]]
+cd "$HOME"
+export PIPEWIRE_DEBUG=0 WIREPLUMBER_DEBUG=0
+exec 2> >(grep -v "mod.rt" >&2)
+export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
+export PULSE_SERVER="unix:$HOME/pulse/native"
+export PIPEWIRE_RUNTIME_DIR="$HOME" PIPEWIRE_REMOTE=pipewire-0
+pids=()
+cleanup() {
+  if [[ $? != 0 ]]; then tail -n 35 ./*.log || true; fi
+  kill "${pids[@]}" 2>/dev/null || true
+  wait "${pids[@]}" 2>/dev/null || true
+}
+trap cleanup EXIT
+until_true() {
+  for _ in {1..80}; do
+    if [[ -n ${ags_pid:-} ]] && ! kill -0 "$ags_pid" 2>/dev/null; then return 1; fi
+    if "$@"; then return 0; fi
+    sleep .08
+  done
+  echo "Timed out waiting for $*" >&2
+  return 1
+}
+echo 'output * mode 1280x720' >config.sway
+WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=3 WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 "$SWAY_BIN" -c "$HOME/config.sway" >sway.log 2>&1 &
+s=$!
+pids+=("$s")
+export SWAYSOCK="$HOME/sway-ipc.$UID.$s.sock"
+until_true test -S "$SWAYSOCK"
+WAYLAND_DISPLAY=$(find "$HOME" -maxdepth 1 -type s -name 'wayland-*' -print -quit)
+export WAYLAND_DISPLAY
+test -S "$WAYLAND_DISPLAY"
+pipewire >pw.log 2>&1 &
+pids+=("$!")
+until_true test -S "$HOME/pipewire-0"
+wireplumber -p policy >wp.log 2>&1 &
+pids+=("$!")
+device() {
+  pw-cli create-node adapter "{
+    factory.name=support.null-audio-sink node.name=$1 media.class=Audio/$2
+    node.description=\"${3:-$1}\" ${4:+node.nick=\"$4\"}
+    object.linger=true audio.position=[ FL FR ]
+  }"
+}
+chipset="Shared High Definition Audio Chipset"
+device Speakers Sink "$chipset Speaker" "Speaker"
+device HDMI Sink "$chipset HDMI / DisplayPort 1 Output (Stereo)" "HDMI / DisplayPort 1 Output"
+device TestMic Source "$chipset Digital Microphone" "Digital Microphone"
+device_id() { wpctl status -n | awk -v name="$1" '$0 ~ " "name" " {for(i=1;i<=NF;i++)if($i~/^[0-9]+\.$/){sub(/\./,"",$i);print $i}}'; }
+select_device() {
+  local id
+  id=$(device_id "$1")
+  [[ $id =~ ^[0-9]+$ ]] && wpctl set-default "$id"
+}
+until_true select_device Speakers
+until_true select_device TestMic
+ags run "$HOME/ags/app.tsx" >ags.log 2>&1 &
+ags_pid=$!
+pids+=("$ags_pid")
+request() { timeout 2 ags request "$@"; }
+matches() {
+  local expected=$1; shift
+  [[ $(request "$@" 2>/dev/null) == "$expected" ]]
+}
+includes() {
+  local expected=$1; shift
+  [[ $(request "$@" 2>/dev/null) == *"$expected"* ]]
+}
+open() { matches ok open "$1"; }
+triple='bar-HEADLESS-1 bar-HEADLESS-2 bar-HEADLESS-3'
+until_true matches "$triple" list
+until_true matches 36 count
+swaymsg -q 'focus output HEADLESS-1; workspace number 7'
+until_true matches 7 focus
+gtk4-demo >client.log 2>&1 &
+client=$!
+pids+=("$client")
+until_true matches 7 workspaces non-empty
+subscriber() {
+  local pid
+  while read -r pid; do
+    if grep -zFxq "SWAYSOCK=$SWAYSOCK" "/proc/$pid/environ" 2>/dev/null; then echo "$pid"; fi
+  done < <(pgrep -f '^swaymsg -r -m -t subscribe')
+}
+old=$(subscriber)
+[[ $old =~ ^[0-9]+$ ]]
+kill "$old"
+replaced() {
+  local new
+  new=$(subscriber)
+  [[ $new =~ ^[0-9]+$ && $new != "$old" ]]
+}
+until_true replaced
+swaymsg -q 'workspace number 4'
+until_true matches 4 focus
+until_true matches 7 workspaces non-empty
+kill "$client"
+wait "$client" 2>/dev/null || true
+unset 'pids[-1]'
+until_true matches - workspaces non-empty
+open clock
+until_true includes bar-popup-HEADLESS-1-clock list
+swaymsg -q output HEADLESS-1 disable
+until_true matches 'bar-HEADLESS-2 bar-HEADLESS-3' list
+until_true matches 24 count
+swaymsg -q output HEADLESS-2 disable
+until_true matches 'bar-HEADLESS-3' list
+until_true matches 12 count
+swaymsg -q 'output HEADLESS-1 enable; output HEADLESS-2 enable'
+until_true matches "$triple" list
+until_true matches 36 count
+# The two controls must track independent defaults on every bar.
+wpctl set-volume @DEFAULT_AUDIO_SINK@ 50%
+wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 39%
+until_true matches 'Output: Speaker · 50% · Unmuted' tip speaker
+until_true matches 'Input: Digital Microphone · 39% · Unmuted' tip microphone
+until_true matches '󰖀,󰖀,󰖀' icons speaker
+until_true matches '󰍬,󰍬,󰍬' icons microphone
+open speaker
+until_true includes 'Output|Mute|Default|Speaker|' labels speaker
+until_true includes '* Speaker' labels speaker
+matches ok fine-tune speaker
+[[ $(request labels speaker) != *Input* ]]
+matches ok choice Mute
+until_true matches 'Output: Speaker · 50% · Muted' tip speaker
+until_true matches '󰖁,󰖁,󰖁' icons speaker
+matches '󰍬,󰍬,󰍬' icons microphone
+open microphone
+until_true matches "$triple bar-clickout-HEADLESS-1 bar-clickout-HEADLESS-2 bar-clickout-HEADLESS-3 bar-popup-HEADLESS-1-microphone" list
+until_true includes 'Input|Mute|Default|Digital Microphone|' labels microphone
+until_true includes '* Digital Microphone' labels microphone
+[[ $(request labels microphone) != *Output* ]]
+matches ok choice Mute
+until_true matches 'Input: Digital Microphone · 39% · Muted' tip microphone
+until_true matches '󰍭,󰍭,󰍭' icons microphone
+matches '󰖁,󰖁,󰖁' icons speaker
+matches ok choice Mute
+until_true matches '󰍬,󰍬,󰍬' icons microphone
+open speaker
+matches ok choice 'HDMI / DisplayPort 1 Output'
+until_true includes 'Default|HDMI / DisplayPort 1 Output|' labels speaker
+until_true includes '* HDMI / DisplayPort 1 Output' labels speaker
+until_true includes 'Output: HDMI / DisplayPort 1 Output' tip speaker
+# Exercise the host's actual module arguments, including nested description quotes.
+pipewire-pulse -c isolated.conf >pulse.log 2>&1 &
+pids+=("$!")
+obs_ready() {
+  pactl -f json list sinks | jq -e '[.[] | select(.name == "obs_bus" or .description == "OBS Bus") | [.name, .description]] == [["obs_bus", "OBS Bus"]]' >/dev/null &&
+    pactl -f json list sources | jq -e '[.[] | select(.name == "obs_mic" or .description == "OBS Mic") | [.name, .description]] == [["obs_mic", "OBS Mic"]]' >/dev/null &&
+    pactl list short sources | grep -Fq 'obs_bus.monitor' &&
+    pw-link -l | grep -A1 '^obs_bus:monitor_FL$' | grep -Fq 'input.obs_mic:input_FL' &&
+    pw-link -l | grep -A1 '^obs_bus:monitor_FR$' | grep -Fq 'input.obs_mic:input_FR'
+}
+until_true test -S "$HOME/pulse/native"
+until_true obs_ready
+until_true includes 'OBS Bus' labels speaker
+matches ok choice 'OBS Bus'
+until_true includes '* OBS Bus' labels speaker
+until_true includes 'Default|OBS Bus|' labels speaker
+until_true matches 'Output: OBS Bus · 100% · Unmuted' tip speaker
+[[ $(pactl get-default-sink) == obs_bus ]]
+open microphone
+device obs_bus.monitor Source 'Monitor of OBS Bus'
+device virtual_mic Source/Virtual 'Virtual Mic'
+until_true includes 'Virtual Mic' labels microphone
+[[ $(request labels microphone) != *'OBS Bus'* ]]
+matches ok choice 'Virtual Mic'
+until_true includes '* Virtual Mic' labels microphone
+until_true includes 'Input: Virtual Mic' tip microphone
+matches ok choice 'OBS Mic'
+until_true includes '* OBS Mic' labels microphone
+until_true includes 'Default|OBS Mic|' labels microphone
+[[ $(pactl get-default-source) == obs_mic ]]
+matches ok choice Mute
+until_true matches '󰍭,󰍭,󰍭' icons microphone
+until_true matches 'Input: OBS Mic · 100% · Muted' tip microphone
+until_true matches 'Output: OBS Bus · 100% · Unmuted' tip speaker
+[[ $(pactl get-source-mute obs_mic) == 'Mute: yes' ]]
+select_device TestMic
+until_true matches 'Input: Digital Microphone · 39% · Unmuted' tip microphone
+until_true includes 'Default|Digital Microphone|' labels microphone
+open microphone
+until_true matches "$triple" list
+open network
+until_true includes fixture0 labels network
+until_true includes "Fixture Wi-Fi|Signal|-54 dBm" labels network
+matches 0 scans
+matches ok choice "Scan Wi-Fi"
+until_true matches 1 scans
+matches ok network down
+until_true includes Disconnected labels network
+until_true includes "SSID|Disconnected" labels network
+matches ok network up
+until_true includes "SSID|Fixture Wi-Fi" labels network
+until_true includes fixture0 labels network
+open session
+until_true includes 'Enable keep awake' labels session
+matches "󰍃,󰍃,󰍃" icons session
+matches ok awake on
+until_true includes 'Disable keep awake' labels session
+matches "󰍃,󰍃,󰍃" icons session
+matches ok awake off
+until_true includes 'Enable keep awake' labels session
+matches "󰍃,󰍃,󰍃" icons session
+open session
+until_true matches "$triple" list
+for batch in {1..6}; do
+  for _ in {1..5}; do
+    for panel in performance speaker microphone network clock; do open "$panel"; done
+    open clock
+  done
+  until_true matches "$triple" list
+  until_true matches 36 count
+  pss=$(request pss)
+  [[ $pss =~ ^[0-9]+$ ]]
+  echo "After $((batch * 5)) cycles, AGS PSS is $pss KiB"
+  # Compare warmed batches in the same process. Allow renderer and shared-page noise.
+  if ((batch == 2)); then warm=$pss; fi
+  if ((batch == 6 && pss > warm + 16384)); then
+    echo "Popup memory grew by more than 16 MiB after warm-up" >&2
+    exit 1
+  fi
+done
+matches 1 scans
+if grep -Ei 'JS ERROR|CRITICAL|uncaught|Theme parser error|Unhandled promise|GtkGizmo .*reported min (height|width) -' ags.log; then exit 1; fi
+echo 'Desktop checks passed'

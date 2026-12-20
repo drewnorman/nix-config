@@ -12,6 +12,9 @@ build:
 boot:
     nh os boot .
 
+check-desktop:
+    nix run .#check-desktop
+
 check:
     nix flake check
 

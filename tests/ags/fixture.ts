@@ -1,0 +1,206 @@
+// Imported only into the temporary test copy of the application.
+import app from "ags/gtk4/app"
+import Gio from "gi://Gio"
+import GLib from "gi://GLib"
+import Gtk from "gi://Gtk?version=4.0"
+
+let online = true
+let awake = false
+const bus = Gio.DBus.session
+const network = "org.freedesktop.network1"
+const systemd = "org.freedesktop.systemd1"
+const unit = "drew-ags-keep-awake.service"
+const services = []
+function serve(name, path, methods, implementation, iface = name + ".Manager") {
+  const api = Gio.DBusExportedObject.wrapJSObject(
+    `<node><interface name="${iface}">${methods}</interface></node>`,
+    implementation,
+  )
+  api.export(bus, path)
+  services.push(api)
+  Gio.bus_own_name_on_connection(bus, name, Gio.BusNameOwnerFlags.NONE, null, null)
+}
+serve(
+  network,
+  "/org/freedesktop/network1",
+  '<method name="Describe"><arg type="s" direction="out"/></method>',
+  {
+    Describe() {
+      return JSON.stringify({
+        Interfaces: online ? [{ Name: "fixture0", Type: "ether", OperationalState: "routable" }] : [],
+      })
+    },
+  },
+)
+serve(
+  systemd,
+  "/org/freedesktop/systemd1",
+  `<method name="Subscribe"/><method name="Unsubscribe"/>
+<method name="ListUnitsByPatterns"><arg type="as" direction="in"/><arg type="as" direction="in"/><arg type="a(ssssssouso)" direction="out"/></method>`,
+  {
+    Subscribe() {},
+    Unsubscribe() {},
+    ListUnitsByPatterns() {
+      return awake ? [[unit, "test", "loaded", "active", "running", "", "/", 0, "", "/"]] : []
+    },
+  },
+)
+const iwd = "net.connman.iwd"
+let scans = 0
+serve(
+  iwd,
+  "/",
+  '<method name="GetManagedObjects"><arg type="a{oa{sa{sv}}}" direction="out"/></method>',
+  {
+    GetManagedObjects() {
+      return {
+        "/station": {
+          [iwd + ".Station"]: online ? { ConnectedNetwork: new GLib.Variant("o", "/wifi") } : {},
+        },
+        "/wifi": {
+          [iwd + ".Network"]: {
+            Name: new GLib.Variant("s", "Fixture Wi-Fi"),
+            Type: new GLib.Variant("s", "psk"),
+          },
+        },
+      }
+    },
+  },
+  "org.freedesktop.DBus.ObjectManager",
+)
+serve(
+  iwd,
+  "/station",
+  '<method name="GetOrderedNetworks"><arg type="a(on)" direction="out"/></method><method name="Scan"/>',
+  {
+    GetOrderedNetworks() {
+      return online ? [["/wifi", -5430]] : []
+    },
+    Scan() {
+      scans++
+    },
+  },
+  iwd + ".Station",
+)
+function children(w) {
+  const result = [w]
+  for (let c = w.get_first_child(); c; c = c.get_next_sibling()) result.push(...children(c))
+  return result
+}
+export function requestHandler([cmd, name, percent], reply) {
+  const windows = app.get_windows()
+  const bar = windows.find((w) => w.name === "bar-HEADLESS-1")
+  const popup = windows.find((w) => w.name === "bar-popup-HEADLESS-1-" + name)
+  const button = name && bar && children(bar).find((w) => w.has_css_class(name))
+  switch (cmd) {
+    case "list":
+      return reply(
+        windows
+          .filter((w) => w.visible)
+          .map((w) => w.name)
+          .sort()
+          .join(" "),
+      )
+    case "count":
+      return reply(String(windows.length))
+    case "open":
+      button.emit("clicked")
+      return reply("ok")
+    case "fine-tune":
+    case "slider": {
+      const slider = children(popup).find((w) => w instanceof Gtk.Scale)
+      if (!slider) return reply("missing")
+      if (cmd === "fine-tune") {
+        // Exercise GTK's long-press styling without relying on pointer timing.
+        slider.add_css_class("fine-tune")
+        const clock = slider.get_frame_clock()
+        const id = clock.connect("after-paint", () => {
+          clock.disconnect(id)
+          slider.remove_css_class("fine-tune")
+          reply("ok")
+        })
+        return
+      }
+      if (!slider.get_sensitive()) return reply("disabled")
+      if (percent === undefined) return reply(String(Math.round(slider.get_value() * 100)))
+      slider.emit("change-value", Gtk.ScrollType.JUMP, Number(percent) / 100)
+      return reply("ok")
+    }
+    case "tip": {
+      const tips = windows
+        .filter((w) => w.name.startsWith("bar-HEADLESS-"))
+        .flatMap(children)
+        .filter((w) => w.has_css_class(name))
+        .map((w) => w.get_tooltip_text())
+      return reply(tips.length === 3 && new Set(tips).size === 1 ? tips[0] || "-" : "-")
+    }
+    case "icons":
+      return reply(
+        windows
+          .filter((w) => w.name.startsWith("bar-HEADLESS-"))
+          .flatMap(children)
+          .filter((w) => w.has_css_class(name))
+          .map((w) => w.get_child().get_label())
+          .join(","),
+      )
+    case "labels":
+      return reply(
+        children(popup)
+          .map((w) => w.get_label?.())
+          .filter(Boolean)
+          .join("|"),
+      )
+    case "workspaces":
+    case "focus":
+      return reply(
+        children(bar)
+          .filter((w) => w.has_css_class(cmd === "focus" ? "focused" : name))
+          .map((w) => w.get_child().get_label())
+          .join(",") || "-",
+      )
+    case "scans":
+      return reply(String(scans))
+    case "choice": {
+      const panel = windows.find((w) => w.visible && w.name.startsWith("bar-popup-"))
+      const choice = children(panel).find((w) => w.get_label?.() === name)
+      if (!choice) return reply("missing")
+      choice.get_parent().emit("clicked")
+      return reply("ok")
+    }
+    case "network":
+      online = name === "up"
+      bus.emit_signal(
+        null,
+        "/station",
+        "org.freedesktop.DBus.Properties",
+        "PropertiesChanged",
+        new GLib.Variant("(sa{sv}as)", [iwd + ".Station", {}, []]),
+      )
+      bus.emit_signal(
+        null,
+        "/org/freedesktop/network1",
+        "org.freedesktop.DBus.Properties",
+        "PropertiesChanged",
+        new GLib.Variant("(sa{sv}as)", [network + ".Manager", {}, []]),
+      )
+      return reply("ok")
+    case "awake":
+      awake = name === "on"
+      bus.emit_signal(
+        null,
+        "/org/freedesktop/systemd1",
+        systemd + ".Manager",
+        awake ? "UnitNew" : "UnitRemoved",
+        new GLib.Variant("(so)", [unit, "/"]),
+      )
+      return reply("ok")
+    case "pss":
+      return reply(
+        new TextDecoder()
+          .decode(GLib.file_get_contents("/proc/self/smaps_rollup")[1])
+          .match(/^Pss:\s+(\d+)/m)[1],
+      )
+    default:
+      return reply("unknown")
+  }
+}
