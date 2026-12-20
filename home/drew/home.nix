@@ -301,6 +301,8 @@ in
   _module.args.theme = theme;
   imports = [
     ./modules/shell.nix
+    ./modules/git.nix
+    ./modules/ssh.nix
 
     inputs.ags.homeManagerModules.default
     ./modules/codex-desktop.nix
@@ -458,28 +460,6 @@ in
     }
     + "\n";
 
-  home.file.".gitignore".text = ''
-    .rgignore
-    /.config/nvim/.nvimlog
-    /.cache
-    /.local/share/containers
-    /.local/share/docker
-    /bin
-    /docker
-    /downloads
-    /pictures
-    /target
-    /notes
-    /.zshrc.local
-
-    # AI tooling
-    **/.mcp.json
-    **/.claude/
-    **/AGENTS.md
-    **/.claude/settings.local.json
-    /.codex
-  '';
-
   home.file.".gnupg/scdaemon.conf".text = ''
     disable-ccid
   '';
@@ -516,97 +496,9 @@ in
     gtk4.extraConfig.gtk-application-prefer-dark-theme = isDark;
   };
 
-  programs.git = {
-    enable = true;
-    lfs.enable = true;
-    settings = {
-      core = {
-        editor = "nvim";
-        excludesFile = "~/.gitignore";
-      };
-      credential.helper = "cache";
-      include.path = "~/.gitconfig.local";
-      init.defaultBranch = "master";
-      merge.tool = "vimdiff";
-      mergetool."vimdiff".path = "nvim";
-      pull.rebase = true;
-      user = {
-        name = "Example User";
-        email = "personal@example.org";
-        useConfigOnly = true;
-      };
-    };
-    includes = [
-      {
-        condition = "gitdir:**/code/work/";
-        contents.user = {
-          name = "Example User";
-          email = "work@example.org";
-        };
-      }
-    ];
-  };
-
-  programs.ssh = {
-    enable = true;
-    enableDefaultConfig = false;
-    includes = [ "~/.ssh/config.local" ];
-    settings = {
-      "github.com" = config.lib.dag.entryBefore [ "wildcardIdentity" ] {
-        User = "git";
-        IdentityFile = "~/.ssh/git@github.com";
-        IdentitiesOnly = true;
-      };
-
-      "ssh.bitbucket.org" = config.lib.dag.entryBefore [ "wildcardIdentity" ] {
-        User = "git";
-        IdentityFile = "~/.ssh/git@bitbucket.org";
-        IdentitiesOnly = true;
-      };
-
-      wildcardIdentity =
-        config.lib.dag.entryAfter
-          [
-            "github.com"
-            "ssh.bitbucket.org"
-          ]
-          {
-            header = "Host *";
-            IdentityFile = "~/.ssh/%r@%h";
-          };
-    };
-  };
-  home.file.".ssh/config".force = true;
-
-  home.activation.writeMutableSshConfig = config.lib.dag.entryAfter [ "linkGeneration" ] ''
-    ssh_dir="${config.home.homeDirectory}/.ssh"
-    ssh_config="$ssh_dir/config"
-
-    run ${pkgs.coreutils}/bin/install -d -m 700 "$ssh_dir"
-    if [ -e "$ssh_config" ]; then
-      if [[ -v DRY_RUN ]]; then
-        echo "${pkgs.coreutils}/bin/install -m 600 -T $ssh_config <temporary file>"
-        echo "${pkgs.coreutils}/bin/mv <temporary file> $ssh_config"
-      else
-        config_tmp="$(${pkgs.coreutils}/bin/mktemp "$ssh_dir/config.XXXXXX")"
-        ${pkgs.coreutils}/bin/install -m 600 -T "$ssh_config" "$config_tmp"
-        ${pkgs.coreutils}/bin/mv -f "$config_tmp" "$ssh_config"
-      fi
-    fi
-    run ${pkgs.coreutils}/bin/chmod 700 "$ssh_dir"
-    if [ -e "$ssh_config" ]; then
-      run ${pkgs.coreutils}/bin/chmod 600 "$ssh_config"
-    fi
-  '';
-
   home.activation.refreshThemeSession = config.lib.dag.entryAfter [ "linkGeneration" ] ''
     run ${refreshThemeSession}/bin/drew-refresh-theme-session
   '';
-
-  programs.gh = {
-    enable = true;
-    settings.git_protocol = "ssh";
-  };
 
   programs.direnv = {
     enable = true;
@@ -652,8 +544,6 @@ in
     };
     Install.WantedBy = [ "timers.target" ];
   };
-
-  programs.lazygit.enable = true;
 
   programs.ags = {
     enable = true;
