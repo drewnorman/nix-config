@@ -1,0 +1,59 @@
+{ pkgs, drew }:
+
+let
+  inherit (drew.programs) ags;
+  # Use store paths for the JS libraries, not Home Manager's mutable user links.
+  cli = ags.package.override { inherit (ags) extraPackages; };
+  generator = pkgs.importNpmLock.buildNodeModules {
+    inherit (pkgs) nodejs;
+    npmRoot = ../tools/ags;
+  };
+  types = pkgs.runCommand "ags-gtk-types" { nativeBuildInputs = [ cli ]; } ''
+    export HOME="$TMPDIR" npm_config_offline=true
+    ln -s ${generator}/node_modules node_modules
+    mkdir "$out"
+    ags types 'Astal*' --update --directory "$out" > types.log || { tail -c 500 types.log; exit 1; }
+    test -s "$out/@girs/astal-4.0.d.ts"
+  '';
+in
+pkgs.runCommand "workstation-lint"
+  {
+    nativeBuildInputs = with pkgs; [
+      deadnix
+      statix
+      shellcheck
+      typescript
+      sway-unwrapped
+      lua5_1
+    ];
+    FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.inconsolata ]; };
+  }
+  ''
+    cd ${../.}
+    deadnix --fail .
+    statix check .
+    shellcheck scripts/*.sh tests/*.sh .githooks/commit-msg
+    find home/drew/nvim -name '*.lua' -exec luac -p {} +
+
+    export HOME="$TMPDIR/home" XDG_RUNTIME_DIR="$TMPDIR/runtime"
+    mkdir -m 700 "$HOME" "$XDG_RUNTIME_DIR"
+    ln -s ${drew.home.activationPackage}/home-files/.config "$HOME/.config"
+    ln -s ${drew.home.activationPackage}/home-files/.local "$HOME/.local"
+    WLR_BACKENDS=headless WLR_RENDERER=pixman sway -C -c "$HOME/.config/sway/config" > "$TMPDIR/sway.log" 2>&1 || {
+      cat "$TMPDIR/sway.log"
+      exit 1
+    }
+    if grep -F '[ERROR]' "$TMPDIR/sway.log"; then exit 1; fi
+
+    cp -rL home/drew/config/ags "$TMPDIR/ags"
+    cd "$TMPDIR/ags"
+    chmod u+w .
+    ln -s ${types}/{node_modules,@girs,tsconfig.json,env.d.ts} .
+    # AGS and Gnim ship TypeScript source. Keep their own internal diagnostics
+    # out of the application check, while retaining their public types.
+    if ! tsc --noEmit --target es2023 --skipLibCheck --preserveSymlinks --pretty false > diagnostics; then
+      grep -q '^node_modules/' diagnostics || { cat diagnostics; exit 1; }
+      if grep -E '^[^ ]' diagnostics | grep -v '^node_modules/'; then exit 1; fi
+    fi
+    touch "$out"
+  ''

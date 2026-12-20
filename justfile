@@ -19,7 +19,10 @@ fmt:
     nix fmt
 
 check-fmt:
-    nix fmt -- --check
+    nix fmt -- --ci
+
+lint:
+    nix build --no-link -L .#checks.x86_64-linux.lint
 
 test-build:
     nix build .#nixosConfigurations.x1c-g9.config.system.build.toplevel --no-link

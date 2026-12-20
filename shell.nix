@@ -9,6 +9,15 @@ pkgs.mkShell {
     home-manager
     nix
     nixfmt
+    treefmt
+    deadnix
+    statix
+    stylua
+    prettier
+    shfmt
+    shellcheck
+    typescript
+    just
   ];
 
   shellHook = ''
