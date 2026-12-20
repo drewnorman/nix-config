@@ -304,11 +304,13 @@ in
     ./modules/git.nix
     ./modules/ssh.nix
     ./modules/containers.nix
+    ./modules/development.nix
+    ./modules/electronics.nix
+    ./modules/packages.nix
 
     inputs.ags.homeManagerModules.default
     ./modules/codex-desktop.nix
     ./modules/neovim.nix
-    ./modules/kicad-templates.nix
     (import ./modules/firefox.nix { inherit lib isDark; })
   ];
 
@@ -321,65 +323,15 @@ in
       DREW_THEME_NAME = theme.name;
       DREW_THEME_VARIANT = theme.variant;
       GTK_THEME = gtkThemeEnv;
-      KICAD_SYMBOL_DIR = "${pkgs.kicad.libraries.symbols}/share/kicad/symbols";
-      KICAD_FOOTPRINT_DIR = "${pkgs.kicad.libraries.footprints}/share/kicad/footprints";
-      KICAD6_SYMBOL_DIR = "${pkgs.kicad.libraries.symbols}/share/kicad/symbols";
-      KICAD6_FOOTPRINT_DIR = "${pkgs.kicad.libraries.footprints}/share/kicad/footprints";
-      KICAD6_3DMODEL_DIR = "${pkgs.kicad.libraries.packages3d}/share/kicad/3dmodels";
-      KICAD7_SYMBOL_DIR = "${pkgs.kicad.libraries.symbols}/share/kicad/symbols";
-      KICAD7_FOOTPRINT_DIR = "${pkgs.kicad.libraries.footprints}/share/kicad/footprints";
-      KICAD7_3DMODEL_DIR = "${pkgs.kicad.libraries.packages3d}/share/kicad/3dmodels";
-      KICAD8_SYMBOL_DIR = "${pkgs.kicad.libraries.symbols}/share/kicad/symbols";
-      KICAD8_FOOTPRINT_DIR = "${pkgs.kicad.libraries.footprints}/share/kicad/footprints";
-      KICAD8_3DMODEL_DIR = "${pkgs.kicad.libraries.packages3d}/share/kicad/3dmodels";
-      KICAD9_SYMBOL_DIR = "${pkgs.kicad.libraries.symbols}/share/kicad/symbols";
-      KICAD9_FOOTPRINT_DIR = "${pkgs.kicad.libraries.footprints}/share/kicad/footprints";
-      KICAD9_3DMODEL_DIR = "${pkgs.kicad.libraries.packages3d}/share/kicad/3dmodels";
-      KICAD10_SYMBOL_DIR = "${pkgs.kicad.libraries.symbols}/share/kicad/symbols";
-      KICAD10_FOOTPRINT_DIR = "${pkgs.kicad.libraries.footprints}/share/kicad/footprints";
-      KICAD10_3DMODEL_DIR = "${pkgs.kicad.libraries.packages3d}/share/kicad/3dmodels";
     };
     packages = with pkgs; [
       airpodsConnect
       airpodsDisconnect
-      bat
-      bitwarden-cli
-      blender
-      brightnessctl
-      cabal-install
-      calibre
-      claude-code
-      inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.default
-      codex
-      eza
-      fd
-      filezilla
-      foliate
-      freecad
-      fzf
-      gh
-      haskellPackages.ghc
-      hlint
-      jq
-      kicad
-      lazygit
       lockScreen
-      ngspice
-      nodejs
-      notmuch
       pavucontrol
-      ripgrep
-      pandoc
-      php
-      phpPackages.composer
-      taskwarrior3
       toggleCapsEscape
       waybarGammastepToggle
       waybarGammastepStatus
-      yarn
-      yazi
-      zoxide
-      imv
     ];
 
     persistence."/persist" = {
@@ -452,15 +404,6 @@ in
     };
   };
 
-  home.file.".claude/settings.json".text =
-    builtins.toJSON {
-      "$schema" = "https://json.schemastore.org/claude-code-settings.json";
-      attribution.commit = "";
-      includeCoAuthoredBy = false;
-      theme = theme.variant;
-    }
-    + "\n";
-
   home.file.".gnupg/scdaemon.conf".text = ''
     disable-ccid
   '';
@@ -500,12 +443,6 @@ in
   home.activation.refreshThemeSession = config.lib.dag.entryAfter [ "linkGeneration" ] ''
     run ${refreshThemeSession}/bin/drew-refresh-theme-session
   '';
-
-  programs.direnv = {
-    enable = true;
-    enableFishIntegration = true;
-    nix-direnv.enable = true;
-  };
 
   programs.ags = {
     enable = true;
