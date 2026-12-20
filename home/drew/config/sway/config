@@ -23,7 +23,7 @@ set $menu wofi --show drun
 font pango: SourceCodePro Medium 12
 # Cursor theme
 seat * xcursor_theme DMZ-Black 20
-# Disable titlebar 
+# Disable titlebar
 default_border none
 # Set gaps
 gaps inner 8
@@ -95,7 +95,7 @@ input * accel_profile flat
 
     # Shutdown
     bindsym $mod+Shift+s+x exec poweroff
-    
+
     # Reboot
     bindsym $mod+Shift+s+r exec reboot
 
