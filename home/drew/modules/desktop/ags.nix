@@ -11,8 +11,7 @@ let
   agsConfig = pkgs.runCommand "drew-ags-config" { } ''
     mkdir -p "$out"
     cp ${layout} "$out/display-layout.ts"
-    cp ${../../config/ags/app.tsx} "$out/app.tsx"
-    cp ${../../config/ags/Bar.tsx} "$out/Bar.tsx"
+    cp -r ${../../config/ags}/. "$out/"
     cp ${pkgs.writeText "drew-ags-style.scss" theme.agsStyle} "$out/style.scss"
   '';
 in

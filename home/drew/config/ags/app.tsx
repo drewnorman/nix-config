@@ -2,7 +2,8 @@ import { createRoot, onCleanup } from "ags"
 import app from "ags/gtk4/app"
 import Gdk from "gi://Gdk?version=4.0"
 import style from "./style.scss"
-import Bar, { startBarStatus } from "./Bar"
+import Bar from "./Bar"
+import { startBarStatus } from "./services/status"
 
 function activeMonitors(monitors: Array<Gdk.Monitor>) {
   const byConnector = new Map<string | Gdk.Monitor, Gdk.Monitor>()
