@@ -49,7 +49,7 @@ pkgs.runCommand "workstation-lint"
     }
     if grep -F '[ERROR]' "$TMPDIR/sway.log"; then exit 1; fi
 
-    cp -rL home/drew/config/ags "$TMPDIR/ags"
+    cp -rL ${ags.configDir} "$TMPDIR/ags"
     cd "$TMPDIR/ags"
     chmod u+w .
     ln -s ${types}/{node_modules,@girs,tsconfig.json,env.d.ts} .

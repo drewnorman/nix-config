@@ -64,6 +64,7 @@
         home-manager.useUserPackages = true;
         home-manager.extraSpecialArgs = {
           inherit inputs;
+          displayLayout = import ./hosts/x1c-g9/displays.nix;
         };
         home-manager.users.drew = import ./home/drew/home.nix;
       };
