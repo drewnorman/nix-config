@@ -187,7 +187,13 @@
 
   xdg.portal = {
     enable = true;
-    # Sway already registers GTK and wlr. Override only interface selection.
+    # The portal has its own PATH. Keep window titles out of Wofi's markup and history.
+    wlr.settings.screencast = {
+      chooser_type = "dmenu";
+      chooser_cmd = "${lib.getExe pkgs.wofi} --dmenu --conf /dev/null --cache-file /dev/null --no-custom-entry --prompt 'Share a screen or window'";
+    };
+
+    # Sway already registers GTK and wlr.
     config = {
       common = {
         default = [
