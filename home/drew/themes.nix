@@ -519,32 +519,32 @@ palette
   alacrittyColors = {
     draw_bold_text_with_bright_colors = true;
     bright = {
-      black = palette.black;
+      inherit (palette) black;
       blue = palette.accentAlt;
       cyan = palette.brightCyan;
       green = palette.brightGreen;
       magenta = palette.purple;
       red = palette.brightRed;
-      white = palette.white;
-      yellow = palette.yellow;
+      inherit (palette) white yellow;
     };
     cursor = {
       cursor = palette.accent;
       text = palette.cursorText;
     };
     normal = {
-      black = palette.black;
-      blue = palette.blue;
-      cyan = palette.cyan;
-      green = palette.green;
-      magenta = palette.magenta;
-      red = palette.red;
-      white = palette.white;
-      yellow = palette.yellow;
+      inherit (palette)
+        black
+        blue
+        cyan
+        green
+        magenta
+        red
+        white
+        yellow
+        ;
     };
     primary = {
-      background = palette.background;
-      foreground = palette.foreground;
+      inherit (palette) background foreground;
     };
     selection = {
       background = palette.selectionBackground;
