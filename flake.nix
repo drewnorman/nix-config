@@ -84,6 +84,7 @@
       };
 
       checks.${system} = {
+        formatting = treefmt.config.build.check inputs.self;
         lint = import ./tests/lint.nix { inherit pkgs drew; };
         btrfs-rollback = import ./tests/btrfs-rollback.nix { inherit pkgs impermanence; };
         mako-themes = import ./tests/mako-themes.nix { inherit pkgs; };

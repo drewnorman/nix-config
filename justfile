@@ -19,7 +19,7 @@ fmt:
     nix fmt
 
 check-fmt:
-    nix fmt -- --ci
+    nix build --no-link -L .#checks.x86_64-linux.formatting
 
 lint:
     nix build --no-link -L .#checks.x86_64-linux.lint
