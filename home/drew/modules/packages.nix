@@ -2,26 +2,23 @@
 
 {
   home.packages = with pkgs; [
-    bat
     bitwarden-cli
     blender
     brightnessctl
     calibre
-    eza
+    exif
     fd
     filezilla
     foliate
-    fzf
-    gh
-    jq
-    lazygit
-    notmuch
-    ripgrep
-    pandoc
-    taskwarrior3
-    yazi
-    zoxide
+    graphicsmagick
     imv
+    jq
+    lftp
+    mpv
+    notmuch
+    pandoc
+    pass
+    taskwarrior3
   ];
 
   home.persistence."/persist" = {
