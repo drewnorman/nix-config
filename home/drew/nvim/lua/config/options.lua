@@ -16,16 +16,11 @@ vim.opt.textwidth = 0
 vim.opt.foldmethod = "expr"
 vim.opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 vim.opt.foldlevelstart = 10
-local zsh = vim.fn.exepath("zsh")
-if zsh ~= "" then
-    vim.opt.shell = zsh
-end
 vim.opt.timeout = true
 vim.opt.timeoutlen = 500
 vim.opt.ttimeout = true
 vim.opt.ttimeoutlen = 20
 vim.opt.updatetime = 100
-vim.opt.background = "light"
 vim.opt.guicursor = "n-v-sm:block-Cursor,i-ci-c-ve:ver25-Cursor,r-cr-o:hor20-Cursor"
 vim.opt.winborder = "rounded"
 vim.opt.signcolumn = "yes"
@@ -38,5 +33,3 @@ vim.opt.smoothscroll = true
 if vim.fn.executable("rg") == 1 then
     vim.opt.grepprg = "rg --vimgrep"
 end
-
-vim.env.BASH_ENV = vim.fn.expand("~/.zsh_aliases")

@@ -3,20 +3,7 @@ return {
     lazy = false,
     priority = 1000,
     config = function()
-        local state_file = vim.fn.expand("~/.local/state/drew-theme")
-        local function read_variant()
-            local f = io.open(state_file, "r")
-            if f then
-                local v = vim.trim(f:read("*l") or "")
-                f:close()
-                if v == "light" or v == "dark" then
-                    return v
-                end
-            end
-            return os.getenv("DREW_THEME_VARIANT") or "light"
-        end
-
-        local variant = read_variant()
+        local variant = require("config.theme")
         vim.o.background = variant
         vim.cmd.colorscheme("PaperColor")
 
