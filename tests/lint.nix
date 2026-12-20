@@ -24,6 +24,7 @@ pkgs.runCommand "workstation-lint"
       shellcheck
       jq
       gawk
+      python3
       typescript
       sway-unwrapped
       lua5_1

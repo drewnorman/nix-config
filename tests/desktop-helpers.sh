@@ -94,3 +94,35 @@ tail -1 swaylock.log | grep -q -- '--grace 2 '
 bash "$scripts/gammastep-status.sh" | jq -e '.running and .temperature=="4400K" and .period=="Night" and .brightness=="0.80"'
 bash "$scripts/gammastep-toggle.sh"
 grep -q 'stop gammastep.service' systemctl.log
+
+# Fake session sockets and record commands without talking to the desktop.
+export HOME="$scratch" XDG_STATE_HOME="$scratch/state"
+export GTK_HASH=gtk SWAY_HASH=sway TMUX_HASH=tmux MAKO_HASH=mako AGS_HASH=ags
+export DREW_THEME_VARIANT=light GTK_THEME=Adwaita
+refresh="$scripts/refresh-theme.sh"
+bash "$refresh"
+test ! -f "$XDG_STATE_HOME/drew-theme-session"
+python3 - <<'PY'
+import os, socket
+for name in ("bus", os.environ["SWAYSOCK"]):
+    with socket.socket(socket.AF_UNIX) as sock:
+        sock.bind(name)
+PY
+for cmd in dbus-update-activation-environment tmux makoctl; do ln -s mock "$cmd"; done
+bash "$refresh"
+test "$(cat "$XDG_STATE_HOME/drew-theme")" = light
+grep -qx 'reload' makoctl.log
+grep -qx -- '--user try-restart ags.service' systemctl.log
+grep -qx -- '-q reload' swaymsg.log
+before=$(sha256sum ./*.log)
+bash "$refresh"
+test "$before" = "$(sha256sum ./*.log)"
+MAKO_HASH=changed bash "$refresh"
+test "$(wc -l <makoctl.log)" -eq 2
+test "$(grep -c try-restart systemctl.log)" -eq 1
+if FAIL=1 SWAY_HASH=changed DREW_THEME_VARIANT=dark bash "$refresh" 2>/dev/null; then exit 1; fi
+test ! -f "$XDG_STATE_HOME/drew-theme-session"
+test "$(cat "$XDG_STATE_HOME/drew-theme")" = light
+SWAY_HASH=changed DREW_THEME_VARIANT=dark bash "$refresh"
+test "$(cat "$XDG_STATE_HOME/drew-theme")" = dark
+! grep -E 'portal|firefox|chromium' systemctl.log
