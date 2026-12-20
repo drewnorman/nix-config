@@ -157,8 +157,13 @@ menubutton > button:hover {
   background: transparent;
 }
 
-.danger {
-  color: @red@;
+.popover button.danger {
+  color: @dangerForeground@;
+}
+
+.popover button.danger:hover {
+  border-color: @dangerForeground@;
+  background: @panelBackground@;
 }
 
 scale trough {

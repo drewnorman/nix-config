@@ -40,7 +40,7 @@ export function SessionContent() {
       <button onClicked={() => run(command("lock-screen"))}>
         <label label="Lock" />
       </button>
-      <button onClicked={() => confirm("reboot", ["systemctl", "reboot"])}>
+      <button class="danger" onClicked={() => confirm("reboot", ["systemctl", "reboot"])}>
         <label label={pending((value) => (value === "reboot" ? "Confirm reboot" : "Reboot"))} />
       </button>
       <button class="danger" onClicked={() => confirm("shutdown", ["systemctl", "poweroff"])}>

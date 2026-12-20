@@ -10,6 +10,10 @@ if [[ $1 != inner ]]; then
   cp "$dir/fixture.ts" "$root/ags/"
   sed -i '1iimport { requestHandler } from "./fixture"
     /^app.start({/a\  requestHandler,' "$root/ags/app.tsx"
+  # Exercise the real confirmation state, but never dispatch power commands.
+  session="$root/ags/widgets/Session.tsx"
+  sed -i 's/run(command)$/throw Error("Unexpected session power action")/' "$session"
+  grep -q 'Unexpected session power action' "$session"
   # Use a distinct config name so the host's Pulse drop-ins cannot load too.
   mkdir -p "$root/config/pipewire/isolated.conf.d"
   cp "$PULSE_CONFIG" "$root/config/pipewire/isolated.conf"
@@ -240,6 +244,19 @@ until_true includes "SSID|Fixture Wi-Fi" labels network
 until_true includes fixture0 labels network
 open session
 until_true includes 'Enable keep awake' labels session
+lock=$(request label-color session Lock)
+reboot=$(request label-color session Reboot)
+shutdown=$(request label-color session Shutdown)
+echo "Session label colors: Lock $lock, Reboot $reboot, Shutdown $shutdown"
+[[ $lock != missing && $shutdown != missing && $reboot == "$shutdown" && $lock != "$shutdown" ]]
+for action in Reboot Shutdown; do
+  matches ok choice "$action"
+  until_true matches "$shutdown" label-color session "Confirm ${action,,}"
+  open session
+  until_true matches "$triple" list
+  open session
+  until_true matches "$shutdown" label-color session "$action"
+done
 matches "󰍃,󰍃,󰍃" icons session
 matches ok awake on
 until_true includes 'Disable keep awake' labels session

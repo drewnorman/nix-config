@@ -87,7 +87,7 @@ function children(w) {
   for (let c = w.get_first_child(); c; c = c.get_next_sibling()) result.push(...children(c))
   return result
 }
-export function requestHandler([cmd, name, percent], reply) {
+export function requestHandler([cmd, name, value], reply) {
   const windows = app.get_windows()
   const bar = windows.find((w) => w.name === "bar-HEADLESS-1")
   const popup = windows.find((w) => w.name === "bar-popup-HEADLESS-1-" + name)
@@ -122,8 +122,8 @@ export function requestHandler([cmd, name, percent], reply) {
         return
       }
       if (!slider.get_sensitive()) return reply("disabled")
-      if (percent === undefined) return reply(String(Math.round(slider.get_value() * 100)))
-      slider.emit("change-value", Gtk.ScrollType.JUMP, Number(percent) / 100)
+      if (value === undefined) return reply(String(Math.round(slider.get_value() * 100)))
+      slider.emit("change-value", Gtk.ScrollType.JUMP, Number(value) / 100)
       return reply("ok")
     }
     case "tip": {
@@ -150,6 +150,10 @@ export function requestHandler([cmd, name, percent], reply) {
           .filter(Boolean)
           .join("|"),
       )
+    case "label-color": {
+      const label = children(popup).find((w) => w instanceof Gtk.Label && w.get_label() === value)
+      return reply(label?.get_color().to_string() ?? "missing")
+    }
     case "workspaces":
     case "focus":
       return reply(

@@ -22,6 +22,7 @@
     mutedBackground = "#e4e4e4";
     subtleBackground = "#c6c6c6";
     mutedForeground = "#878787";
+    dangerForeground = "#af0000";
     statusForeground = "#444444";
     border = "#1c1c1c";
     accent = "#007ea2";
@@ -72,6 +73,7 @@
     mutedBackground = "#282828";
     subtleBackground = "#5a5a5a";
     mutedForeground = "#a8a8a8";
+    dangerForeground = "#ff87af";
     statusForeground = "#e0e0e0";
     border = "#d0d0d0";
     accent = "#5fafd7";
