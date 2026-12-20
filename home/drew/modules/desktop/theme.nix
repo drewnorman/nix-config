@@ -31,7 +31,7 @@ let
       GTK_HASH = fingerprint sessionVariables;
       SWAY_HASH = fingerprint {
         config = builtins.readFile ../../config/sway/config;
-        layout = builtins.readFile ../../config/sway/config.local;
+        layout = config.xdg.configFile."sway/config.local".text;
         wallpaper = config.xdg.configFile."sway/wallpapers.conf".text;
         slices = toString config.xdg.dataFile."wallpapers/${theme.id}".source;
       };
