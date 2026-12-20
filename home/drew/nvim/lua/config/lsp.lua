@@ -114,12 +114,12 @@ end
 if nix(false, "info", "lsp", "vscode") then
     servers.cssls = vim.tbl_deep_extend("force", default_config, {
         settings = {
-            css  = { colorDecorators = false },
+            css = { colorDecorators = false },
             scss = { colorDecorators = false },
             less = { colorDecorators = false },
         },
     })
-    servers.html   = default_config
+    servers.html = default_config
     servers.jsonls = default_config
 end
 

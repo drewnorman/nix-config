@@ -33,7 +33,9 @@ for theme in "$@"; do
     fi
     sleep 0.05
   done
-  "$ready" || { echo "Mako failed to acquire the notification bus" >&2; exit 1; }
+  "$ready" || {
+    echo "Mako failed to acquire the notification bus" >&2; exit 1
+  }
   makoctl reload
   notify-send -t 0 "Theme test"
   makoctl list | grep -F "Theme test"

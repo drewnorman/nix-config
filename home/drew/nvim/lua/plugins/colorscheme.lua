@@ -9,7 +9,9 @@ return {
             if f then
                 local v = vim.trim(f:read("*l") or "")
                 f:close()
-                if v == "light" or v == "dark" then return v end
+                if v == "light" or v == "dark" then
+                    return v
+                end
             end
             return os.getenv("DREW_THEME_VARIANT") or "light"
         end
