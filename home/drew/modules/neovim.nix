@@ -69,6 +69,7 @@ in
       prettier
       prettierd
       ripgrep
+      shfmt
       stylua
       tailwindcss-language-server
       typescript-language-server
