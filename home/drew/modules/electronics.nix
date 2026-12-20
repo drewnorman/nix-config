@@ -1,26 +1,23 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
+let
+  inherit (pkgs.kicad.libraries) symbols footprints packages3d;
+  libraryPaths = {
+    SYMBOL_DIR = "${symbols}/share/kicad/symbols";
+    FOOTPRINT_DIR = "${footprints}/share/kicad/footprints";
+  };
+  versionedPaths = libraryPaths // {
+    "3DMODEL_DIR" = "${packages3d}/share/kicad/3dmodels";
+  };
+  variablesFor = version: lib.mapAttrs' (name: lib.nameValuePair "KICAD${toString version}_${name}");
+in
 {
   imports = [ ./kicad-templates.nix ];
-  home.sessionVariables = {
-    KICAD_SYMBOL_DIR = "${pkgs.kicad.libraries.symbols}/share/kicad/symbols";
-    KICAD_FOOTPRINT_DIR = "${pkgs.kicad.libraries.footprints}/share/kicad/footprints";
-    KICAD6_SYMBOL_DIR = "${pkgs.kicad.libraries.symbols}/share/kicad/symbols";
-    KICAD6_FOOTPRINT_DIR = "${pkgs.kicad.libraries.footprints}/share/kicad/footprints";
-    KICAD6_3DMODEL_DIR = "${pkgs.kicad.libraries.packages3d}/share/kicad/3dmodels";
-    KICAD7_SYMBOL_DIR = "${pkgs.kicad.libraries.symbols}/share/kicad/symbols";
-    KICAD7_FOOTPRINT_DIR = "${pkgs.kicad.libraries.footprints}/share/kicad/footprints";
-    KICAD7_3DMODEL_DIR = "${pkgs.kicad.libraries.packages3d}/share/kicad/3dmodels";
-    KICAD8_SYMBOL_DIR = "${pkgs.kicad.libraries.symbols}/share/kicad/symbols";
-    KICAD8_FOOTPRINT_DIR = "${pkgs.kicad.libraries.footprints}/share/kicad/footprints";
-    KICAD8_3DMODEL_DIR = "${pkgs.kicad.libraries.packages3d}/share/kicad/3dmodels";
-    KICAD9_SYMBOL_DIR = "${pkgs.kicad.libraries.symbols}/share/kicad/symbols";
-    KICAD9_FOOTPRINT_DIR = "${pkgs.kicad.libraries.footprints}/share/kicad/footprints";
-    KICAD9_3DMODEL_DIR = "${pkgs.kicad.libraries.packages3d}/share/kicad/3dmodels";
-    KICAD10_SYMBOL_DIR = "${pkgs.kicad.libraries.symbols}/share/kicad/symbols";
-    KICAD10_FOOTPRINT_DIR = "${pkgs.kicad.libraries.footprints}/share/kicad/footprints";
-    KICAD10_3DMODEL_DIR = "${pkgs.kicad.libraries.packages3d}/share/kicad/3dmodels";
-  };
+
+  home.sessionVariables =
+    variablesFor "" libraryPaths
+    // lib.mergeAttrsList (map (version: variablesFor version versionedPaths) (lib.range 6 10));
+
   home.packages = with pkgs; [
     freecad
     kicad
