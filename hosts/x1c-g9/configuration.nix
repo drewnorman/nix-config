@@ -167,8 +167,6 @@
       extraOptions = [ "--unsupported-gpu" ];
       wrapperFeatures.gtk = true;
       extraPackages = with pkgs; [
-        alacritty
-        gammastep
         grim
         mako
         slurp
@@ -239,34 +237,27 @@
     curl
     dnsmasq
     efibootmgr
-    exif
     fakeroot
     file
     flex
     fuse-overlayfs
     gcc
-    git-lfs
     google-cloud-sdk
-    graphicsmagick
     htop
     httpie
     intel-gpu-tools
     iptables
     just
-    lftp
     m4
     gnumake
     man-db
     mitmproxy
     mold
-    mpv
     ncdu
-    neovim
     nmap
     netcat-openbsd
     openssh
     opentofu
-    pass
     patch
     perl
     pipewire.jack
