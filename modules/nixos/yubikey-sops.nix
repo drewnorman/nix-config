@@ -77,10 +77,9 @@ in
     yubikey-manager
   ];
 
-  services.udev.packages = with pkgs; [
-    libfido2
-    yubikey-personalization
-  ];
+  # systemd tags FIDO hidraw devices for seat access. The extra libfido2
+  # rules also assign the non-existent plugdev group. Keep USB support for OTP.
+  services.udev.packages = [ pkgs.yubikey-personalization ];
 
   warnings = lib.optionals (!hasSecretsFile) [
     "Missing ${secretsFile}; leaving the bootstrap password hash in place and skipping declarative PAM U2F mappings until the sops file is created."
