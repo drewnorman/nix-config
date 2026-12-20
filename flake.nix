@@ -3,6 +3,10 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    treefmt-nix = {
+      url = "github:numtide/treefmt-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     home-manager = {
       url = "github:nix-community/home-manager";
@@ -50,7 +54,9 @@
         inherit system;
         config.allowUnfree = true;
       };
-      home = inputs.self.nixosConfigurations.x1c-g9.config.home-manager.users.drew.home;
+      drew = inputs.self.nixosConfigurations.x1c-g9.config.home-manager.users.drew;
+      inherit (drew) home;
+      treefmt = inputs.treefmt-nix.lib.evalModule pkgs ./treefmt.nix;
       homeManagerConfig = {
         home-manager.useGlobalPkgs = true;
         home-manager.useUserPackages = true;
@@ -78,6 +84,7 @@
       };
 
       checks.${system} = {
+        lint = import ./tests/lint.nix { inherit pkgs drew; };
         btrfs-rollback = import ./tests/btrfs-rollback.nix { inherit pkgs impermanence; };
         mako-themes = import ./tests/mako-themes.nix { inherit pkgs; };
         application-persistence = import ./tests/application-persistence.nix {
@@ -92,21 +99,6 @@
         inherit pkgs;
       };
 
-      formatter.${system} = pkgs.writeShellApplication {
-        name = "nixfmt-tree";
-        runtimeInputs = with pkgs; [
-          git
-          nixfmt
-        ];
-        text = ''
-          mapfile -t files < <(git ls-files '*.nix')
-
-          if [ "''${#files[@]}" -eq 0 ]; then
-            exit 0
-          fi
-
-          exec nixfmt "$@" "''${files[@]}"
-        '';
-      };
+      formatter.${system} = treefmt.config.build.wrapper;
     };
 }

@@ -1,0 +1,6 @@
+secrets/
+.sops.yaml
+**/*lock*.json
+flake.lock
+.direnv/
+result*

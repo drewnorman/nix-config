@@ -1,4 +1,4 @@
-import { For, Fragment, With, createBinding, createState, onCleanup } from "ags"
+import { type Accessor, For, Fragment, With, createBinding, createState, onCleanup } from "ags"
 import app from "ags/gtk4/app"
 import { exec, execAsync, subprocess } from "ags/process"
 import { createPoll } from "ags/time"
@@ -404,11 +404,11 @@ function Workspaces({ connector }: { connector: string }) {
     <box class="workspaces" spacing={2}>
       <For
         each={swayState((state) => workspacesForConnector(state, connector))}
-        id={(workspace) =>
+        id={(workspace: WorkspaceSlot) =>
           `${workspace.num}-${workspace.focused ? "focused" : "unfocused"}-${workspace.non_empty ? "non-empty" : "empty"}`
         }
       >
-        {(workspace) => {
+        {(workspace: WorkspaceSlot) => {
           const className = [
             "workspace",
             workspace.focused ? "focused" : "",
@@ -499,12 +499,12 @@ function AudioContent() {
           hexpand
           widthRequest={220}
           value={speakerVolume as any}
-          onChangeValue={({ value }) => speaker?.set_volume(value)}
+          onChangeValue={({ value }: Astal.Slider) => speaker?.set_volume(value)}
         />
       </box>
       <Row label="Default" value={defaultSinkLabel} valueMaxWidthChars={32} />
       <For each={sinks((raw) => parseArray<AudioDevice>(raw))}>
-        {(sink) => (
+        {(sink: AudioDevice) => (
           <button class={sink.active ? "choice active" : "choice"} onClicked={() => run(`pactl set-default-sink ${JSON.stringify(sink.name)}`)}>
             <label xalign={0} ellipsize={3} maxWidthChars={34} label={`${sink.active ? "* " : ""}${sink.description}`} />
           </button>
@@ -522,7 +522,7 @@ function AudioContent() {
       </box>
       <Row label="Default" value={defaultSourceLabel} valueMaxWidthChars={32} />
       <For each={sources((raw) => parseArray<AudioDevice>(raw))}>
-        {(source) => (
+        {(source: AudioDevice) => (
           <button class={source.active ? "choice active" : "choice"} onClicked={() => run(`pactl set-default-source ${JSON.stringify(source.name)}`)}>
             <label xalign={0} ellipsize={3} maxWidthChars={34} label={`${source.active ? "* " : ""}${source.description}`} />
           </button>
@@ -592,7 +592,7 @@ function NetworkContent() {
         <label label="Scan Wi-Fi" />
       </button>
       <For each={networks((raw) => parseArray<WifiNetwork>(raw))}>
-        {(network) => (
+        {(network: WifiNetwork) => (
           <box class={network.connected ? "network-row active" : "network-row"} spacing={8}>
             <label class="network-lock" label={network.locked ? "" : ""} />
             <label hexpand xalign={0} ellipsize={3} label={network.ssid} />
@@ -685,10 +685,10 @@ function DisplayContent() {
       <slider
         widthRequest={260}
         value={brightness((b) => Number(b) / 100)}
-        onChangeValue={({ value }) => run(`brightnessctl set ${Math.round(value * 100)}% || true`)}
+        onChangeValue={({ value }: Astal.Slider) => void run(`brightnessctl set ${Math.round(value * 100)}% || true`)}
       />
       <With value={gammastep(parseStatus)}>
-        {(status) => (
+        {(status: StatusJson) => (
           <box orientation={Gtk.Orientation.VERTICAL} spacing={6}>
             <Row label="Gammastep" value={status.tooltip ?? "Unknown"} />
             <button onClicked={() => run(command("waybar-gammastep-toggle"))}>
@@ -836,7 +836,7 @@ function TrayItem({ item }: { item: AstalTray.TrayItem }) {
         }
       }}
     >
-      <image gicon={createBinding(item, "gicon")} pixelSize={16} />
+      <image gicon={createBinding(item, "gicon") as Accessor<NonNullable<typeof item.gicon>>} pixelSize={16} />
     </button>
   )
 }
@@ -926,7 +926,7 @@ export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
   return (
     <Fragment>
       <window
-        $={(self) => (clickoutWin = self)}
+        $={(self) => (clickoutWin = self as Astal.Window)}
         visible={anyPopupOpen}
         namespace="drew-top-bar-clickout"
         name={`bar-clickout-${connector}`}
@@ -949,7 +949,7 @@ export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
         </button>
       </window>
       <window
-        $={(self) => (win = self)}
+        $={(self) => (win = self as Astal.Window)}
         visible
         namespace="drew-top-bar"
         name={`bar-${connector}`}
