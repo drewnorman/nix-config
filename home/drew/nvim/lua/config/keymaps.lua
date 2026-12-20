@@ -1,6 +1,8 @@
-local map = vim.keymap.set
 local commands = require("config.commands")
-local opts = { noremap = true, silent = true }
+
+local function map(mode, lhs, rhs, desc)
+    vim.keymap.set(mode, lhs, rhs, { silent = true, desc = desc })
+end
 
 local function find_notes_dir()
     local dir = vim.fn.getcwd()
@@ -20,13 +22,13 @@ end
 -- Notes
 map("n", "<leader>ni", function()
     vim.cmd("edit " .. vim.fn.fnameescape(find_notes_dir() .. "/inbox.md"))
-end, vim.tbl_extend("force", opts, { desc = "Notes inbox" }))
+end, "Notes inbox")
 map("n", "<leader>nt", function()
     vim.cmd("edit " .. vim.fn.fnameescape(find_notes_dir() .. "/todo.md"))
-end, vim.tbl_extend("force", opts, { desc = "Notes todo" }))
+end, "Notes todo")
 
 -- Backslash as fallback comma (comma is leader).
-map({ "n", "x", "o" }, "\\", ",", opts)
+map({ "n", "x", "o" }, "\\", ",")
 
 map("n", "<leader>hl", function()
     if vim.v.hlsearch == 1 and vim.o.hlsearch then
@@ -34,40 +36,37 @@ map("n", "<leader>hl", function()
     else
         vim.o.hlsearch = true
     end
-end, vim.tbl_extend("force", opts, { desc = "Toggle search highlight" }))
+end, "Toggle search highlight")
 
-map({ "n", "v", "o" }, "<leader>ss", "<cmd>w<cr>", vim.tbl_extend("force", opts, { desc = "Save" }))
-map({ "n", "v", "o" }, "<leader>bb", function()
-    commands.run_project_script("build")
-end, vim.tbl_extend("force", opts, { desc = "Build project" }))
-map({ "n", "v", "o" }, "<leader>dd", function()
-    commands.run_project_script("deploy")
-end, vim.tbl_extend("force", opts, { desc = "Deploy project" }))
-map({ "n", "v", "o" }, "<leader>rr", function()
-    commands.run_project_script("run")
-end, vim.tbl_extend("force", opts, { desc = "Run project" }))
-map({ "n", "v", "o" }, "<leader>xx", commands.stop_last_task, vim.tbl_extend("force", opts, { desc = "Stop task" }))
-map({ "n", "v", "o" }, "<leader>qf", commands.toggle_tasks, vim.tbl_extend("force", opts, { desc = "Toggle tasks" }))
+local function action(lhs, rhs, desc)
+    map({ "n", "v", "o" }, lhs, rhs, desc)
+end
 
-map({ "n", "v", "o" }, "<leader>wq", "<cmd>q<cr>", vim.tbl_extend("force", opts, { desc = "Close window" }))
-map(
-    { "n", "v", "o" },
-    "<leader>wk",
-    "<cmd>bp|sp|bn|bd|q<cr>",
-    vim.tbl_extend("force", opts, { desc = "Close buffer and window" })
-)
-map("n", "<leader>bp", "<cmd>bp<cr>", vim.tbl_extend("force", opts, { desc = "Previous buffer" }))
-map("n", "<leader>bn", "<cmd>bn<cr>", vim.tbl_extend("force", opts, { desc = "Next buffer" }))
-map("n", "<leader>bl", "<cmd>buffers<cr>", vim.tbl_extend("force", opts, { desc = "List buffers" }))
-map("n", "<leader>bd", "<cmd>bp|sp|bn|bd<cr>", vim.tbl_extend("force", opts, { desc = "Delete buffer" }))
-map("n", "<leader>bk", "<cmd>bp|sp|bn|bd!<cr>", vim.tbl_extend("force", opts, { desc = "Delete buffer force" }))
+local function project_script(lhs, name, desc)
+    action(lhs, function()
+        commands.run_project_script(name)
+    end, desc)
+end
 
-map("n", "<leader>te", commands.open_terminal, vim.tbl_extend("force", opts, { desc = "Open terminal" }))
-map("t", "<Esc><Esc>", "<C-\\><C-n>", opts)
+action("<leader>ss", "<cmd>w<cr>", "Save")
+project_script("<leader>bb", "build", "Build project")
+project_script("<leader>dd", "deploy", "Deploy project")
+project_script("<leader>rr", "run", "Run project")
+action("<leader>xx", commands.stop_last_task, "Stop task")
+action("<leader>qf", commands.toggle_tasks, "Toggle tasks")
+
+action("<leader>wq", "<cmd>q<cr>", "Close window")
+action("<leader>wk", "<cmd>bp|sp|bn|bd|q<cr>", "Close buffer and window")
+map("n", "<leader>bp", "<cmd>bp<cr>", "Previous buffer")
+map("n", "<leader>bn", "<cmd>bn<cr>", "Next buffer")
+map("n", "<leader>bl", "<cmd>buffers<cr>", "List buffers")
+map("n", "<leader>bd", "<cmd>bp|sp|bn|bd<cr>", "Delete buffer")
+map("n", "<leader>bk", "<cmd>bp|sp|bn|bd!<cr>", "Delete buffer force")
+
+map("n", "<leader>te", commands.open_terminal, "Open terminal")
+map("t", "<Esc><Esc>", "<C-\\><C-n>")
 
 -- Cargo shortcuts.
-map("n", "<leader>rsb", "<cmd>terminal cargo build<cr>", vim.tbl_extend("force", opts, { desc = "Cargo build" }))
-map("n", "<leader>rsr", "<cmd>terminal cargo run<cr>", vim.tbl_extend("force", opts, { desc = "Cargo run" }))
-map("n", "<leader>rst", "<cmd>terminal cargo test<cr>", vim.tbl_extend("force", opts, { desc = "Cargo test" }))
-map("n", "<leader>rsc", "<cmd>terminal cargo clean<cr>", vim.tbl_extend("force", opts, { desc = "Cargo clean" }))
-map("n", "<leader>rsd", "<cmd>terminal cargo doc<cr>", vim.tbl_extend("force", opts, { desc = "Cargo doc" }))
+for key, command in pairs({ b = "build", r = "run", t = "test", c = "clean", d = "doc" }) do
+    map("n", "<leader>rs" .. key, "<cmd>terminal cargo " .. command .. "<cr>", "Cargo " .. command)
+end
