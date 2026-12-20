@@ -1,4 +1,5 @@
 {
+  lib,
   pkgs,
   inputs,
   ...
@@ -48,7 +49,16 @@ in
   wrappers.neovim = {
     enable = true;
 
-    settings.config_directory = "/home/drew/code/personal/nix-config/home/drew/nvim";
+    # Select once at startup so the runtime path and init.lua always agree.
+    settings.config_directory = lib.generators.mkLuaInline ''
+      (function()
+        local checkout = vim.fs.joinpath(vim.env.HOME, "code/personal/nix-config/home/drew/nvim")
+        if vim.env.DREW_NVIM_RECOVERY ~= "1" and vim.fn.filereadable(checkout .. "/init.lua") == 1 then
+          return checkout
+        end
+        return "${../nvim}"
+      end)()
+    '';
 
     settings.aliases = [
       "vi"
