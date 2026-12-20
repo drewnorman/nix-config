@@ -1,6 +1,7 @@
+import { brightness } from "../services/hardware"
 import type { PopupProps, StatusJson } from "../types"
 import { ToolButton, Row } from "../components/Controls"
-import { command, run, sh } from "../lib/commands"
+import { command, run } from "../lib/commands"
 import { parseStatus } from "../lib/status"
 import { With } from "ags"
 import { createPoll } from "ags/time"
@@ -12,13 +13,6 @@ export function DisplayButton({ popup, setPopup }: PopupProps) {
 }
 
 export function DisplayContent() {
-  const brightness = createPoll(
-    "0",
-    2000,
-    sh(
-      "awk '{ cur=$1 } FNR==NR { max=$1; next } END { if (max > 0) printf \"%d\", cur * 100 / max }' /sys/class/backlight/intel_backlight/max_brightness /sys/class/backlight/intel_backlight/brightness",
-    ),
-  )
   const gammastep = createPoll("{}", 10000, command("gammastep-status"))
 
   return (
@@ -26,7 +20,8 @@ export function DisplayContent() {
       <label class="section-title" xalign={0} label="Brightness" />
       <slider
         widthRequest={260}
-        value={brightness((b) => Number(b) / 100)}
+        sensitive={brightness((b) => b !== null)}
+        value={brightness((b) => b ?? 0)}
         onChangeValue={({ value }: Astal.Slider) =>
           void run(["brightnessctl", "set", `${Math.round(value * 100)}%`])
         }

@@ -38,21 +38,14 @@ in
     extraPackages =
       with astal;
       [
-        battery
         bluetooth
-        brightness
         tray
         wireplumber
       ]
       ++ (with pkgs; [
-        bash
         brightnessctl
         coreutils
-        gawk
-        gammastep
-        gnused
-        jq
-        procps
+        libgudev
         sway
         systemd
         tailscale

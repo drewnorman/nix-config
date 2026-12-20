@@ -1,6 +1,7 @@
 import type { PopupProps } from "../types"
 import { ToolButton, Row } from "../components/Controls"
-import { sh } from "../lib/commands"
+import { read, sensorPath } from "../services/hardware"
+import { cpuSample, cpuUsage, memoryUsage, temperature } from "../lib/metrics"
 import { createPoll } from "ags/time"
 import Gtk from "gi://Gtk?version=4.0"
 
@@ -9,16 +10,20 @@ export function PerformanceButton({ popup, setPopup }: PopupProps) {
 }
 
 export function PerformanceContent() {
-  const cpu = createPoll("0%", 3000, sh("top -bn1 | awk '/Cpu\\(s\\)/ { printf \"%d%%\", 100 - $8 }'"))
-  const memory = createPoll("0%", 5000, sh("free | awk '/Mem:/ { printf \"%d%%\", $3 * 100 / $2 }'"))
-  const temp = createPoll(
-    "",
-    5000,
-    sh(
-      'for t in /sys/class/thermal/thermal_zone*/temp; do awk \'{ printf "%d°C", $1 / 1000 }\' "$t"; break; done',
-    ),
-  )
-
+  const sensor = sensorPath()
+  let previous = cpuSample(read("/proc/stat"))
+  const percent = (n: number | undefined) => (n === undefined ? "Unavailable" : n + "%")
+  const cpu = createPoll("…", 3000, () => {
+    const current = cpuSample(read("/proc/stat"))
+    const usage = cpuUsage(previous, current)
+    previous = current
+    return percent(usage)
+  })
+  const memory = createPoll("…", 5000, () => percent(memoryUsage(read("/proc/meminfo"))))
+  const temp = createPoll("…", 5000, () => {
+    const value = sensor ? temperature(read(sensor)) : undefined
+    return value === undefined ? "Unavailable" : value + "°C"
+  })
   return (
     <box orientation={Gtk.Orientation.VERTICAL} spacing={8}>
       <Row label="CPU" value={cpu} />

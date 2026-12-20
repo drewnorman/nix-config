@@ -12,8 +12,9 @@ let
     export HOME="$TMPDIR" npm_config_offline=true
     ln -s ${generator}/node_modules node_modules
     mkdir "$out"
-    ags types 'Astal*' --update --directory "$out" > types.log || { tail -c 500 types.log; exit 1; }
+    ags types '{Astal*,GUdev*}' --update --directory "$out" > types.log || { tail -c 500 types.log; exit 1; }
     test -s "$out/@girs/astal-4.0.d.ts"
+    test -s "$out/@girs/gudev-1.0.d.ts"
   '';
 in
 pkgs.runCommand "workstation-lint"

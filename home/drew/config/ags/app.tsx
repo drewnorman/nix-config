@@ -1,3 +1,5 @@
+import { startHardware } from "./services/hardware"
+import { startKeepAwake } from "./services/keepAwake"
 import { startNetwork } from "./services/network"
 import { startSway } from "./services/sway"
 import { createRoot, onCleanup } from "ags"
@@ -22,6 +24,8 @@ app.start({
   gtkTheme: "Adwaita",
   main() {
     startBarStatus()
+    startHardware()
+    startKeepAwake()
     startSway()
     startNetwork()
 
