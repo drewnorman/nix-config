@@ -9,7 +9,9 @@ local function find_notes_dir()
         if vim.fn.isdirectory(dir .. "/notes") == 1 then
             return dir .. "/notes"
         end
-        if dir == home or dir == "/" then break end
+        if dir == home or dir == "/" then
+            break
+        end
         dir = vim.fn.fnamemodify(dir, ":h")
     end
     return home .. "/notes"
