@@ -166,12 +166,19 @@ scale trough {
   background: @mutedBackground@;
 }
 
+/* GTK's default fine-tune margins subtract 6px from the 4px track. */
+scale.fine-tune > trough {
+  margin: 0;
+}
+
 scale highlight {
+  margin: 0;
   background: @accent@;
 }
 
 scale slider {
   min-width: 12px;
   min-height: 12px;
+  margin: -6px;
   background: @foreground@;
 }
