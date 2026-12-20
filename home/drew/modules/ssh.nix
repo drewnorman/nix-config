@@ -53,4 +53,9 @@
     fi
   '';
 
+  home.persistence."/persist" = {
+    directories = [
+      ".ssh"
+    ];
+  };
 }

@@ -39,4 +39,13 @@
       "x-scheme-handler/https" = [ "firefox.desktop" ];
     };
   };
+
+  home.persistence."/persist" = {
+    directories = [
+      ".config/chromium"
+      ".cache/chromium"
+      ".cache/mozilla"
+      ".mozilla"
+    ];
+  };
 }

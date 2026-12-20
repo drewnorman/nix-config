@@ -53,4 +53,15 @@ in
     "applications/nvim.desktop".text = hiddenDesktopEntry "nvim";
     "applications/yazi.desktop".text = hiddenDesktopEntry "Yazi";
   };
+
+  home.persistence."/persist" = {
+    directories = [
+      ".gnupg"
+      ".local/share/gnupg"
+      ".local/share/keyrings"
+    ];
+    files = [
+      ".pam-gnupg"
+    ];
+  };
 }

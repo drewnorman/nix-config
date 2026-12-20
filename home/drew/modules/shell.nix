@@ -162,4 +162,16 @@
     "yazi/theme.toml".text = theme.yaziTheme;
     "yazi/yazi.toml".source = ../config/yazi/yazi.toml;
   };
+
+  home.persistence."/persist" = {
+    directories = [
+      ".local/share/fish"
+      ".local/share/zoxide"
+    ];
+    files = [
+      ".bash_history"
+      ".config/fish/local.fish"
+      ".z"
+    ];
+  };
 }

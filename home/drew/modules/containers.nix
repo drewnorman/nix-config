@@ -68,4 +68,10 @@
       WantedBy=default.target
     '';
   };
+
+  home.persistence."/persist" = {
+    directories = [
+      ".local/share/containers"
+    ];
+  };
 }

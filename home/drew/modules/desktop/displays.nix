@@ -136,4 +136,10 @@ in
     "wallpapers/papercolor-light".source = "${wallpaperSlices}/papercolor-light";
     "wallpapers/papercolor-dark".source = "${wallpaperSlices}/papercolor-dark";
   };
+
+  home.persistence."/persist" = {
+    directories = [
+      ".wallpapers"
+    ];
+  };
 }

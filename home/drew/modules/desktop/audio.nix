@@ -29,4 +29,10 @@ in
     airpodsDisconnect
     pavucontrol
   ];
+
+  home.persistence."/persist" = {
+    directories = [
+      ".config/pulse"
+    ];
+  };
 }

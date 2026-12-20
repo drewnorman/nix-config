@@ -58,4 +58,14 @@
   };
 
   programs.lazygit.enable = true;
+
+  home.persistence."/persist" = {
+    directories = [
+      ".config/gh"
+      ".config/lazygit"
+    ];
+    files = [
+      ".gitconfig.local"
+    ];
+  };
 }

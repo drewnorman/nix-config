@@ -33,4 +33,24 @@
     nix-direnv.enable = true;
   };
 
+  home.persistence."/persist" = {
+    directories = [
+      ".cabal"
+      ".cargo"
+      ".claude"
+      ".codex"
+      ".config/Claude"
+      ".config/gcloud"
+      ".local/share/direnv"
+      ".npm"
+    ];
+    files = [
+      ".boto"
+      ".claude.json"
+      ".node_repl_history"
+      ".npmrc"
+      ".python_history"
+      ".yarnrc"
+    ];
+  };
 }
