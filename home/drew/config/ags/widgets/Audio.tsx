@@ -28,6 +28,12 @@ export function AudioButton({ popup, setPopup }: PopupProps) {
   )
 }
 
+// ALSA descriptions can fill the entire row with the same chipset prefix.
+function deviceLabel(device: Wp.Endpoint, description: string) {
+  if (description.length <= 32) return description
+  return device.get_pw_property("node.nick")?.trim() || description
+}
+
 // Astal's name can be a stream label or null even when node.name identifies a monitor.
 function isMicrophone(device: Wp.Endpoint) {
   return !device.get_pw_property("node.name")?.endsWith(".monitor") && !device.name?.endsWith(".monitor")
@@ -37,16 +43,18 @@ function DeviceChoice({ device }: { device: Wp.Endpoint }) {
   const selected = createBinding(device, "isDefault")
   const description = createBinding(device, "description")
   const name = createBinding(device, "name")
+  const fullName = createComputed(() => description() || name() || "Unknown")
   return (
     <button
       class={selected((s) => (s ? "choice active" : "choice"))}
+      tooltipText={fullName}
       onClicked={() => device.set_is_default(true)}
     >
       <label
         xalign={0}
         ellipsize={3}
         maxWidthChars={34}
-        label={createComputed(() => (selected() ? "* " : "") + (description() || name() || "Unknown"))}
+        label={createComputed(() => (selected() ? "* " : "") + deviceLabel(device, fullName()))}
       />
     </button>
   )
@@ -79,7 +87,11 @@ export function AudioContent() {
           onChangeValue={({ value }: Astal.Slider) => wp.defaultSpeaker?.set_volume(value)}
         />
       </box>
-      <Row label="Default" value={output((d) => d || "Unavailable")} valueMaxWidthChars={32} />
+      <Row
+        label="Default"
+        value={output((d) => (d ? deviceLabel(wp.defaultSpeaker, d) : "Unavailable"))}
+        valueMaxWidthChars={32}
+      />
       <For each={speakers((list) => list ?? [])}>
         {(device: Wp.Endpoint) => <DeviceChoice device={device} />}
       </For>
@@ -96,7 +108,11 @@ export function AudioContent() {
           <label label="Mute" />
         </button>
       </box>
-      <Row label="Default" value={input((d) => d || "Unavailable")} valueMaxWidthChars={32} />
+      <Row
+        label="Default"
+        value={input((d) => (d ? deviceLabel(wp.defaultMicrophone, d) : "Unavailable"))}
+        valueMaxWidthChars={32}
+      />
       <For each={microphones((list) => (list ?? []).filter(isMicrophone))}>
         {(device: Wp.Endpoint) => <DeviceChoice device={device} />}
       </For>
