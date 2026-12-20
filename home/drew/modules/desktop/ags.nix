@@ -27,7 +27,6 @@ in
         battery
         bluetooth
         brightness
-        network
         tray
         wireplumber
       ]
@@ -38,7 +37,6 @@ in
         gawk
         gammastep
         gnused
-        iproute2
         jq
         procps
         pulseaudio

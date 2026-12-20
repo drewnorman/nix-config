@@ -6,12 +6,6 @@ export type AudioDevice = {
   active: boolean
 }
 
-export type WifiNetwork = {
-  ssid: string
-  locked: boolean
-  connected: boolean
-}
-
 export type StatusJson = {
   running?: boolean
   period?: string

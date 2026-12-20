@@ -1,3 +1,4 @@
+import { startNetwork } from "./services/network"
 import { startSway } from "./services/sway"
 import { createRoot, onCleanup } from "ags"
 import app from "ags/gtk4/app"
@@ -22,6 +23,7 @@ app.start({
   main() {
     startBarStatus()
     startSway()
+    startNetwork()
 
     // Each live monitor owns the reactive scope for its bar and popup windows.
     const bars = new Map<Gdk.Monitor, () => void>()
