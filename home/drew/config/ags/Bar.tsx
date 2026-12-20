@@ -24,9 +24,10 @@ type WifiNetwork = {
 }
 
 type StatusJson = {
-  text?: string
-  tooltip?: string
-  class?: string
+  running?: boolean
+  period?: string
+  temperature?: string
+  brightness?: string
 }
 
 type TailscaleStatus = {
@@ -89,7 +90,7 @@ type PopupName =
   | "power"
 
 const sh = (cmd: string) => `bash -lc ${JSON.stringify(cmd)}`
-const profileBin = "/etc/profiles/per-user/drew/bin"
+const profileBin = `/etc/profiles/per-user/${GLib.get_user_name()}/bin`
 const command = (name: string) => `${profileBin}/${name}`
 const iwdStationPath =
   "busctl tree net.connman.iwd 2>/dev/null | awk '/\\/net\\/connman\\/iwd\\/[0-9]+\\/[0-9]+$/ { print $NF; exit }'"
@@ -784,7 +785,7 @@ function DisplayContent() {
       "awk '{ cur=$1 } FNR==NR { max=$1; next } END { if (max > 0) printf \"%d\", cur * 100 / max }' /sys/class/backlight/intel_backlight/max_brightness /sys/class/backlight/intel_backlight/brightness",
     ),
   )
-  const gammastep = createPoll("{}", 10000, command("waybar-gammastep-status"))
+  const gammastep = createPoll("{}", 10000, command("gammastep-status"))
 
   return (
     <box orientation={Gtk.Orientation.VERTICAL} spacing={8}>
@@ -799,8 +800,20 @@ function DisplayContent() {
       <With value={gammastep(parseStatus)}>
         {(status: StatusJson) => (
           <box orientation={Gtk.Orientation.VERTICAL} spacing={6}>
-            <Row label="Gammastep" value={status.tooltip ?? "Unknown"} />
-            <button onClicked={() => run(command("waybar-gammastep-toggle"))}>
+            <Row
+              label="Gammastep"
+              value={
+                status.running === undefined
+                  ? "Unknown"
+                  : [
+                      status.running ? "Running" : "Stopped",
+                      "Period: " + status.period,
+                      "Temperature: " + status.temperature,
+                      "Brightness: " + status.brightness,
+                    ].join("\n")
+              }
+            />
+            <button onClicked={() => run(command("gammastep-toggle"))}>
               <label label="Toggle Gammastep" />
             </button>
           </box>
