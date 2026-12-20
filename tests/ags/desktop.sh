@@ -68,7 +68,6 @@ device() {
 chipset="Shared High Definition Audio Chipset"
 device Speakers Sink "$chipset Speaker" "Speaker"
 device HDMI Sink "$chipset HDMI / DisplayPort 1 Output (Stereo)" "HDMI / DisplayPort 1 Output"
-device TestMic Source "$chipset Digital Microphone" "Digital Microphone"
 device_id() { wpctl status -n | awk -v name="$1" '$0 ~ " "name" " {for(i=1;i<=NF;i++)if($i~/^[0-9]+\.$/){sub(/\./,"",$i);print $i}}'; }
 select_device() {
   local id
@@ -76,7 +75,6 @@ select_device() {
   [[ $id =~ ^[0-9]+$ ]] && wpctl set-default "$id"
 }
 until_true select_device Speakers
-until_true select_device TestMic
 ags run "$HOME/ags/app.tsx" >ags.log 2>&1 &
 ags_pid=$!
 pids+=("$ags_pid")
@@ -133,8 +131,13 @@ swaymsg -q 'output HEADLESS-1 enable; output HEADLESS-2 enable'
 until_true matches "$triple" list
 until_true matches 36 count
 # The two controls must track independent defaults on every bar.
+open microphone
+until_true matches disabled slider microphone
+device TestMic Source "$chipset Digital Microphone" "Digital Microphone"
+until_true select_device TestMic
 wpctl set-volume @DEFAULT_AUDIO_SINK@ 50%
 wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 39%
+until_true matches 39 slider microphone
 until_true matches 'Output: Speaker · 50% · Unmuted' tip speaker
 until_true matches 'Input: Digital Microphone · 39% · Unmuted' tip microphone
 until_true matches '󰖀,󰖀,󰖀' icons speaker
@@ -199,9 +202,28 @@ until_true matches '󰍭,󰍭,󰍭' icons microphone
 until_true matches 'Input: OBS Mic · 100% · Muted' tip microphone
 until_true matches 'Output: OBS Bus · 100% · Unmuted' tip speaker
 [[ $(pactl get-source-mute obs_mic) == 'Mute: yes' ]]
+# Adjusting a muted input must leave the other endpoints and mute state alone.
+matches ok fine-tune microphone
+matches ok slider microphone 63
+until_true matches 'Input: OBS Mic · 63% · Muted' tip microphone
+matches '󰍭,󰍭,󰍭' icons microphone
+matches 'Output: OBS Bus · 100% · Unmuted' tip speaker
+[[ $(wpctl get-volume @DEFAULT_AUDIO_SOURCE@) == 'Volume: 0.63 [MUTED]' ]]
 select_device TestMic
 until_true matches 'Input: Digital Microphone · 39% · Unmuted' tip microphone
 until_true includes 'Default|Digital Microphone|' labels microphone
+until_true matches 39 slider microphone
+matches ok slider microphone 54
+until_true matches 'Input: Digital Microphone · 54% · Unmuted' tip microphone
+wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 39%
+until_true matches 39 slider microphone
+matches ok choice 'OBS Mic'
+until_true matches 63 slider microphone
+until_true matches 'Input: OBS Mic · 63% · Muted' tip microphone
+matches ok slider microphone 105
+until_true matches 'Input: OBS Mic · 100% · Muted' tip microphone
+select_device TestMic
+until_true matches 'Input: Digital Microphone · 39% · Unmuted' tip microphone
 open microphone
 until_true matches "$triple" list
 open network

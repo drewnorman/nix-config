@@ -134,6 +134,15 @@ export function MicrophoneContent() {
         >
           <label label="Mute" />
         </button>
+        <slider
+          hexpand
+          widthRequest={220}
+          sensitive={input(Boolean)}
+          value={micVolume((v) => v ?? 0)}
+          onChangeValue={(_slider: Astal.Slider, _scroll: Gtk.ScrollType, value: number) =>
+            wp.defaultMicrophone?.set_volume(Math.max(0, Math.min(1, value)))
+          }
+        />
       </box>
       <Row label="Default" value={inputName} valueMaxWidthChars={32} />
       <For each={microphones((list) => (list ?? []).filter(isMicrophone))}>
