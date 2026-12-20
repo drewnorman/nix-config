@@ -27,6 +27,7 @@ pkgs.runCommand "workstation-lint"
       python3
       typescript
       sway-unwrapped
+      fish
       lua5_1
     ];
     FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.inconsolata ]; };
@@ -37,6 +38,8 @@ pkgs.runCommand "workstation-lint"
     statix check .
     shellcheck home/drew/scripts/*.sh scripts/*.sh tests/*.sh .githooks/commit-msg
     bash tests/desktop-helpers.sh
+    fish --no-config --no-execute home/drew/config/fish/session.fish
+    bash tests/sway-login.sh
     find home/drew/nvim -name '*.lua' -exec luac -p {} +
 
     export HOME="$TMPDIR/home" XDG_RUNTIME_DIR="$TMPDIR/runtime"
