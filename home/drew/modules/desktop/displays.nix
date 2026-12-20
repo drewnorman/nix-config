@@ -1,45 +1,30 @@
-{ pkgs, theme, ... }:
+{
+  displayLayout,
+  lib,
+  pkgs,
+  theme,
+  ...
+}:
 
 let
-  papercolorLightTheme = import ../../themes.nix { variant = "light"; };
-  papercolorDarkTheme = import ../../themes.nix { variant = "dark"; };
-  wallpaperFallback = ../../assets/wallpapers/white.jpg;
-  papercolorLightWallpaper = ../../assets/wallpapers/papercolor-light.jpg;
-  papercolorDarkWallpaper = ../../assets/wallpapers/papercolor-dark.jpg;
-  wallpaperSource = path: if builtins.pathExists path then path else wallpaperFallback;
-  wallpaperSlices =
-    pkgs.runCommand "papercolor-wallpaper-slices" { nativeBuildInputs = [ pkgs.imagemagick ]; }
-      ''
-        mkdir -p "$out/papercolor-light" "$out/papercolor-dark"
+  outputs = map (
+    display:
+    "output ${display.name} resolution ${toString display.width}x${toString display.height} position ${toString display.x},${toString display.y}"
+  ) displayLayout;
+  workspaces = lib.concatMap (
+    display:
+    map (number: {
+      inherit number;
+      inherit (display) name;
+    }) display.workspaces
+  ) displayLayout;
+  byNumber = lib.sort (a: b: a.number < b.number) workspaces;
+  assignments = map (ws: "workspace ${toString ws.number} output ${ws.name}") byNumber;
+  backgrounds = map (
+    display:
+    "output ${display.name} bg $HOME/.local/share/wallpapers/${theme.id}/${display.name}.jpg fill"
+  ) displayLayout;
 
-        magick "${wallpaperSource papercolorLightWallpaper}" \
-          -resize 5760x1200^ \
-          -gravity center \
-          -extent 5760x1200 \
-          -fill ${papercolorLightTheme.wallpaperColorize.color} \
-          -colorize ${toString papercolorLightTheme.wallpaperColorize.amount}% \
-          "$TMPDIR/papercolor-light-canvas.jpg"
-
-        magick "${wallpaperSource papercolorDarkWallpaper}" \
-          -resize 5760x1200 \
-          -background black \
-          -gravity north \
-          -extent 5760x1200 \
-          -fill ${papercolorDarkTheme.wallpaperColorize.color} \
-          -colorize ${toString papercolorDarkTheme.wallpaperColorize.amount}% \
-          "$TMPDIR/papercolor-dark-canvas.jpg"
-
-        for theme in papercolor-light papercolor-dark; do
-          magick "$TMPDIR/$theme-canvas.jpg" -crop 1920x1200+0+0 "$out/$theme/eDP-1.jpg"
-          magick "$TMPDIR/$theme-canvas.jpg" -crop 1920x1080+1920+0 "$out/$theme/HDMI-A-1.jpg"
-          magick "$TMPDIR/$theme-canvas.jpg" -crop 1920x1080+3840+0 "$out/$theme/DP-2.jpg"
-        done
-      '';
-  swayWallpaperConfig = ''
-    output eDP-1 bg $HOME/.local/share/wallpapers/${theme.id}/eDP-1.jpg fill
-    output HDMI-A-1 bg $HOME/.local/share/wallpapers/${theme.id}/HDMI-A-1.jpg fill
-    output DP-2 bg $HOME/.local/share/wallpapers/${theme.id}/DP-2.jpg fill
-  '';
   gammastepStatus = pkgs.writeShellApplication {
     name = "gammastep-status";
     runtimeInputs = with pkgs; [
@@ -82,16 +67,18 @@ in
       };
     };
   };
+  assertions = [
+    {
+      assertion =
+        lib.allUnique (map (d: d.name) displayLayout) && map (w: w.number) byNumber == lib.range 1 10;
+      message = "Displays must be unique and assign workspaces 1 through 10 exactly once.";
+    }
+  ];
   xdg.configFile = {
-    "sway/wallpapers.conf".text = swayWallpaperConfig;
+    "sway/config.local".text = lib.concatLines (outputs ++ assignments);
+    "sway/wallpapers.conf".text = lib.concatLines backgrounds;
   };
-  xdg.dataFile = {
-    "wallpapers/white.jpg".source = ../../assets/wallpapers/white.jpg;
-    "wallpapers/papercolor-light.jpg".source = wallpaperSource papercolorLightWallpaper;
-    "wallpapers/papercolor-dark.jpg".source = wallpaperSource papercolorDarkWallpaper;
-    "wallpapers/papercolor-light".source = "${wallpaperSlices}/papercolor-light";
-    "wallpapers/papercolor-dark".source = "${wallpaperSlices}/papercolor-dark";
-  };
+  xdg.dataFile = import ./wallpapers.nix { inherit lib pkgs displayLayout; };
 
   home.persistence."/persist" = {
     directories = [

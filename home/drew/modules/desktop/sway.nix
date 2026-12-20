@@ -32,7 +32,6 @@ in
   ];
   xdg.configFile = {
     "sway/config".source = ../../config/sway/config;
-    "sway/config.local".source = ../../config/sway/config.local;
     "wofi/config".source = ../../config/wofi/config;
     "wofi/style.css".text = theme.wofiStyle;
   };

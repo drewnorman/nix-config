@@ -1,4 +1,5 @@
 import { type Accessor, For, Fragment, With, createBinding, createState, onCleanup } from "ags"
+import { displays } from "./display-layout"
 import app from "ags/gtk4/app"
 import { exec, execAsync, subprocess } from "ags/process"
 import { createPoll } from "ags/time"
@@ -113,18 +114,11 @@ const monitorName = (monitor: Gdk.Monitor) => {
   if (monitor.connector) return monitor.connector
 
   const geometry = monitor.geometry
-  const geometryName = `${geometry.x},${geometry.y}-${geometry.width}x${geometry.height}`
-
-  switch (geometryName) {
-    case "0,0-1920x1200":
-      return "eDP-1"
-    case "1920,0-1920x1080":
-      return "HDMI-A-1"
-    case "3840,0-1920x1080":
-      return "DP-2"
-    default:
-      return geometryName
-  }
+  const display = displays.find(
+    ({ x, y, width, height }) =>
+      x === geometry.x && y === geometry.y && width === geometry.width && height === geometry.height,
+  )
+  return display?.name ?? `${geometry.x},${geometry.y}-${geometry.width}x${geometry.height}`
 }
 
 const parseArray = <T,>(raw: string): Array<T> => {
@@ -247,29 +241,18 @@ const closeAllPopups = () => {
   setAnyPopupOpen(false)
 }
 
-const workspaceSlots: Record<string, Array<number>> = {
-  "eDP-1": [1, 4, 7, 10],
-  "HDMI-A-1": [2, 5, 8],
-  "DP-2": [3, 6, 9],
-}
-
-const slotOutput = (num: number) => {
-  if ([1, 4, 7, 10].includes(num)) return "eDP-1"
-  if ([2, 5, 8].includes(num)) return "HDMI-A-1"
-  return "DP-2"
-}
+const workspaceOwners = displays
+  .flatMap(({ name, workspaces }) => workspaces.map((num) => ({ num, output: name })))
+  .sort((a, b) => a.num - b.num)
 
 const workspacesForConnector = ({ outputs, workspaces }: SwayState, connector: string) => {
-  const slots = workspaceSlots[connector] ?? []
   const activeOutputs = outputs
     .filter((output) => output.active)
     .map((output) => output.name)
     .filter(Boolean)
   const firstActiveOutput = activeOutputs[0] ?? connector
-  const nums = Array.from(new Set([...slots, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).sort((a, b) => a - b)
 
-  return nums.flatMap((num): Array<WorkspaceSlot> => {
-    const output = slotOutput(num)
+  return workspaceOwners.flatMap(({ num, output }): Array<WorkspaceSlot> => {
     const slotOutputActive = activeOutputs.includes(output)
     if (output !== connector && (slotOutputActive || connector !== firstActiveOutput)) return []
 
