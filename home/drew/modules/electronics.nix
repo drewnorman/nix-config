@@ -27,10 +27,8 @@ in
   home.persistence."/persist" = {
     directories = [
       ".config/FreeCAD"
-      ".config/OpenSCAD"
       ".config/kicad"
       ".local/share/FreeCAD"
-      ".local/share/OpenSCAD"
       ".local/share/kicad"
     ];
   };
