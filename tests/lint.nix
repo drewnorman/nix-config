@@ -22,6 +22,8 @@ pkgs.runCommand "workstation-lint"
       deadnix
       statix
       shellcheck
+      jq
+      gawk
       typescript
       sway-unwrapped
       lua5_1
@@ -32,7 +34,8 @@ pkgs.runCommand "workstation-lint"
     cd ${../.}
     deadnix --fail .
     statix check .
-    shellcheck scripts/*.sh tests/*.sh .githooks/commit-msg
+    shellcheck home/drew/scripts/*.sh scripts/*.sh tests/*.sh .githooks/commit-msg
+    bash tests/desktop-helpers.sh
     find home/drew/nvim -name '*.lua' -exec luac -p {} +
 
     export HOME="$TMPDIR/home" XDG_RUNTIME_DIR="$TMPDIR/runtime"
