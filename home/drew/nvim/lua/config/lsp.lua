@@ -46,88 +46,58 @@ local on_attach = function(_, bufnr)
     end, "Toggle inlay hints")
 end
 
-local default_config = {
-    on_attach = on_attach,
-    capabilities = capabilities,
-}
-
 local servers = {}
-
-if nix(false, "info", "lsp", "emmet") then
-    servers.emmet_language_server = default_config
+local function server(feature, name, config)
+    if nix(false, "info", "lsp", feature) then
+        vim.lsp.config(
+            name,
+            vim.tbl_extend("force", { on_attach = on_attach, capabilities = capabilities }, config or {})
+        )
+        table.insert(servers, name)
+    end
 end
 
-if nix(false, "info", "lsp", "haskell") then
-    servers.hls = default_config
-end
-
-if nix(false, "info", "lsp", "intelephense") then
-    servers.intelephense = vim.tbl_deep_extend("force", default_config, {
-        settings = {
-            intelephense = {
-                environment = { phpVersion = "8.2" },
-                stubs = php_stubs,
+server("emmet", "emmet_language_server")
+server("haskell", "hls")
+server("jdtls", "jdtls")
+server("intelephense", "intelephense", {
+    settings = {
+        intelephense = {
+            environment = { phpVersion = "8.2" },
+            stubs = php_stubs,
+        },
+    },
+})
+server("lua", "lua_ls", {
+    settings = { Lua = { diagnostics = { globals = { "vim" } } } },
+})
+-- nixd expects an object, even when there are no workspace overrides.
+server("nix", "nixd", { settings = { nixd = vim.empty_dict() } })
+server("tailwind", "tailwindcss", {
+    settings = { tailwindCSS = { colorDecorators = false } },
+})
+server("typescript", "ts_ls", {
+    filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact", "vue" },
+    init_options = {
+        plugins = {
+            {
+                name = "@vue/typescript-plugin",
+                location = nix(nil, "info", "lsp", "vuePluginLocation"),
+                languages = { "vue" },
+                configNamespace = "typescript",
             },
         },
-    })
-end
+    },
+})
+server("typescript", "vue_ls")
+server("vscode", "cssls", {
+    settings = {
+        css = { colorDecorators = false },
+        scss = { colorDecorators = false },
+        less = { colorDecorators = false },
+    },
+})
+server("vscode", "html")
+server("vscode", "jsonls")
 
-if nix(false, "info", "lsp", "jdtls") then
-    servers.jdtls = default_config
-end
-
-if nix(false, "info", "lsp", "lua") then
-    servers.lua_ls = vim.tbl_deep_extend("force", default_config, {
-        settings = {
-            Lua = { diagnostics = { globals = { "vim" } } },
-        },
-    })
-end
-
-if nix(false, "info", "lsp", "nix") then
-    -- nixd expects an object, even when there are no workspace overrides.
-    servers.nixd = vim.tbl_deep_extend("force", default_config, {
-        settings = { nixd = vim.empty_dict() },
-    })
-end
-
-if nix(false, "info", "lsp", "tailwind") then
-    servers.tailwindcss = vim.tbl_deep_extend("force", default_config, {
-        settings = { tailwindCSS = { colorDecorators = false } },
-    })
-end
-
-if nix(false, "info", "lsp", "typescript") then
-    servers.ts_ls = vim.tbl_deep_extend("force", default_config, {
-        filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact", "vue" },
-        init_options = {
-            plugins = {
-                {
-                    name = "@vue/typescript-plugin",
-                    location = nix(nil, "info", "lsp", "vuePluginLocation"),
-                    languages = { "vue" },
-                    configNamespace = "typescript",
-                },
-            },
-        },
-    })
-    servers.vue_ls = default_config
-end
-
-if nix(false, "info", "lsp", "vscode") then
-    servers.cssls = vim.tbl_deep_extend("force", default_config, {
-        settings = {
-            css = { colorDecorators = false },
-            scss = { colorDecorators = false },
-            less = { colorDecorators = false },
-        },
-    })
-    servers.html = default_config
-    servers.jsonls = default_config
-end
-
-for server, config in pairs(servers) do
-    vim.lsp.config(server, config)
-end
-
-vim.lsp.enable(vim.tbl_keys(servers))
+vim.lsp.enable(servers)

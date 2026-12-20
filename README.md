@@ -30,3 +30,6 @@ commands.
 
 See [Whonix KVM](./docs/whonix-kvm.md) for the verified, locked-down Whonix
 import and operating procedure.
+
+See [Development environments](./docs/development.md) for project shells and
+Neovim recovery.

@@ -8,6 +8,7 @@ local filetype_languages = {
     html = "html",
     java = "java",
     javascript = "javascript",
+    javascriptreact = "javascript",
     json = "json",
     lua = "lua",
     markdown = "markdown",
@@ -52,43 +53,32 @@ local move = require("nvim-treesitter-textobjects.move")
 local select = require("nvim-treesitter-textobjects.select")
 local swap = require("nvim-treesitter-textobjects.swap")
 
-vim.keymap.set({ "x", "o" }, "af", function()
-    select.select_textobject("@function.outer", "textobjects")
-end)
-vim.keymap.set({ "x", "o" }, "if", function()
-    select.select_textobject("@function.inner", "textobjects")
-end)
-vim.keymap.set({ "x", "o" }, "ac", function()
-    select.select_textobject("@class.outer", "textobjects")
-end)
-vim.keymap.set({ "x", "o" }, "ic", function()
-    select.select_textobject("@class.inner", "textobjects")
-end)
+local function textobjects(key, name)
+    local outer = "@" .. name .. ".outer"
+    vim.keymap.set({ "x", "o" }, "a" .. key, function()
+        select.select_textobject(outer, "textobjects")
+    end)
+    vim.keymap.set({ "x", "o" }, "i" .. key, function()
+        select.select_textobject("@" .. name .. ".inner", "textobjects")
+    end)
 
-vim.keymap.set({ "n", "x", "o" }, "]f", function()
-    move.goto_next_start("@function.outer", "textobjects")
-end)
-vim.keymap.set({ "n", "x", "o" }, "]c", function()
-    move.goto_next_start("@class.outer", "textobjects")
-end)
-vim.keymap.set({ "n", "x", "o" }, "]F", function()
-    move.goto_next_end("@function.outer", "textobjects")
-end)
-vim.keymap.set({ "n", "x", "o" }, "]C", function()
-    move.goto_next_end("@class.outer", "textobjects")
-end)
-vim.keymap.set({ "n", "x", "o" }, "[f", function()
-    move.goto_previous_start("@function.outer", "textobjects")
-end)
-vim.keymap.set({ "n", "x", "o" }, "[c", function()
-    move.goto_previous_start("@class.outer", "textobjects")
-end)
-vim.keymap.set({ "n", "x", "o" }, "[F", function()
-    move.goto_previous_end("@function.outer", "textobjects")
-end)
-vim.keymap.set({ "n", "x", "o" }, "[C", function()
-    move.goto_previous_end("@class.outer", "textobjects")
-end)
+    local modes = { "n", "x", "o" }
+    vim.keymap.set(modes, "]" .. key, function()
+        move.goto_next_start(outer, "textobjects")
+    end)
+    vim.keymap.set(modes, "[" .. key, function()
+        move.goto_previous_start(outer, "textobjects")
+    end)
+    vim.keymap.set(modes, "]" .. key:upper(), function()
+        move.goto_next_end(outer, "textobjects")
+    end)
+    vim.keymap.set(modes, "[" .. key:upper(), function()
+        move.goto_previous_end(outer, "textobjects")
+    end)
+end
+
+textobjects("f", "function")
+textobjects("c", "class")
 
 vim.keymap.set("n", ">f", function()
     swap.swap_next("@function.outer")

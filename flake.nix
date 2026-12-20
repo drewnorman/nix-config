@@ -94,6 +94,7 @@
       checks.${system} = {
         formatting = treefmt.config.build.check inputs.self;
         lint = import ./tests/lint.nix { inherit pkgs drew; };
+        neovim = import ./tests/neovim.nix { inherit pkgs drew; };
         btrfs-rollback = import ./tests/btrfs-rollback.nix { inherit pkgs impermanence; };
         mako-themes = import ./tests/mako-themes.nix { inherit pkgs; };
         desktop-themes = import ./tests/desktop-themes.nix { inherit pkgs; };
@@ -105,7 +106,7 @@
         };
       };
 
-      devShells.${system}.default = import ./shell.nix {
+      devShells.${system} = import ./development-shells.nix {
         inherit pkgs;
       };
 

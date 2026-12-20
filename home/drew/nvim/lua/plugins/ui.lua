@@ -28,8 +28,7 @@ return {
         "nvim-lualine/lualine.nvim",
         event = "VeryLazy",
         config = function()
-            local variant = vim.o.background
-            local lualine_theme = variant == "dark" and "papercolor_dark" or "papercolor_light"
+            local lualine_theme = "papercolor_" .. require("config.theme")
 
             if not pcall(require, "lualine.themes." .. lualine_theme) then
                 lualine_theme = "auto"
