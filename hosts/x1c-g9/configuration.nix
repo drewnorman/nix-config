@@ -8,6 +8,7 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ../../modules/nixos/dbus-discovery.nix
     ../../modules/nixos/local-ai.nix
     ../../modules/nixos/whonix-kvm.nix
   ];
