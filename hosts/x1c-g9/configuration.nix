@@ -72,15 +72,15 @@
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      extraConfig.pipewire-pulse."90-meet-bus" = {
+      extraConfig.pipewire-pulse."90-obs-bus" = {
         "pulse.cmd" = [
           {
             cmd = "load-module";
-            args = "module-null-sink sink_name=meet_bus sink_properties=device.description=MeetBus";
+            args = "module-null-sink sink_name=obs_bus sink_properties='device.description=\"OBS Bus\"'";
           }
           {
             cmd = "load-module";
-            args = "module-remap-source source_name=meet_mic master=meet_bus.monitor source_properties=device.description=MeetMic";
+            args = "module-remap-source source_name=obs_mic master=obs_bus.monitor source_properties='device.description=\"OBS Mic\"'";
           }
         ];
       };
