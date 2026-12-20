@@ -3,7 +3,7 @@ import { execAsync, subprocess } from "ags/process"
 import GLib from "gi://GLib"
 import { displays } from "../display-layout"
 import { anyPopupOpen, closeAllPopups } from "../components/Popups"
-import { parseArray } from "../lib/commands"
+import { parseArray } from "../lib/status"
 import type { WorkspaceSlot, SwayWorkspace, SwayOutput, SwayState } from "../types"
 
 export const [swayState, setSwayState] = createState<SwayState>({ outputs: [], workspaces: [] })

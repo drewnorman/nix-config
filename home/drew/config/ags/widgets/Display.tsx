@@ -1,6 +1,7 @@
 import type { PopupProps, StatusJson } from "../types"
 import { ToolButton, Row } from "../components/Controls"
-import { command, run, sh, parseStatus } from "../lib/commands"
+import { command, run, sh } from "../lib/commands"
+import { parseStatus } from "../lib/status"
 import { With } from "ags"
 import { createPoll } from "ags/time"
 import Astal from "gi://Astal?version=4.0"
@@ -27,7 +28,7 @@ export function DisplayContent() {
         widthRequest={260}
         value={brightness((b) => Number(b) / 100)}
         onChangeValue={({ value }: Astal.Slider) =>
-          void run(`brightnessctl set ${Math.round(value * 100)}% || true`)
+          void run(["brightnessctl", "set", `${Math.round(value * 100)}%`])
         }
       />
       <With value={gammastep(parseStatus)}>

@@ -1,7 +1,8 @@
 import type { WifiNetwork, PopupProps } from "../types"
 import { ToolButton, Row } from "../components/Controls"
 import { networkIcon } from "../services/status"
-import { run, sh, parseArray } from "../lib/commands"
+import { run, sh } from "../lib/commands"
+import { parseArray } from "../lib/status"
 import { For, With, createBinding } from "ags"
 import { createPoll } from "ags/time"
 import AstalNetwork from "gi://AstalNetwork"
@@ -47,7 +48,9 @@ export function NetworkContent() {
       <button
         onClicked={() =>
           run(
-            `station=$(${iwdStationPath}); [ -n "$station" ] && busctl call net.connman.iwd "$station" net.connman.iwd.Station Scan`,
+            sh(
+              `station=$(${iwdStationPath}); [ -n "$station" ] && busctl call net.connman.iwd "$station" net.connman.iwd.Station Scan`,
+            ),
           )
         }
       >

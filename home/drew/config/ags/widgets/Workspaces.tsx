@@ -25,7 +25,10 @@ export function Workspaces({ connector }: { connector: string }) {
             .join(" ")
 
           return (
-            <button class={className} onClicked={() => run(`swaymsg workspace number ${workspace.num}`)}>
+            <button
+              class={className}
+              onClicked={() => run(["swaymsg", "workspace", "number", String(workspace.num)])}
+            >
               <label label={`${workspace.num}`} />
             </button>
           )

@@ -15,8 +15,8 @@ export function SessionButton({ popup, setPopup }: PopupProps) {
 export function SessionContent() {
   const idle = createPoll("false", 2000, sh(keepAwakeStatusCommand))
   const [pending, setPending] = createState("")
-  const toggleIdle = () => run(keepAwakeToggleCommand)
-  const confirm = (action: string, command: string) => {
+  const toggleIdle = () => run(sh(keepAwakeToggleCommand))
+  const confirm = (action: string, command: string[]) => {
     if (pending() === action) {
       setPending("")
       run(command)
@@ -36,10 +36,10 @@ export function SessionContent() {
       <button onClicked={() => run(command("lock-screen"))}>
         <label label="Lock" />
       </button>
-      <button onClicked={() => confirm("reboot", "systemctl reboot")}>
+      <button onClicked={() => confirm("reboot", ["systemctl", "reboot"])}>
         <label label={pending((value) => (value === "reboot" ? "Confirm reboot" : "Reboot"))} />
       </button>
-      <button class="danger" onClicked={() => confirm("shutdown", "systemctl poweroff")}>
+      <button class="danger" onClicked={() => confirm("shutdown", ["systemctl", "poweroff"])}>
         <label label={pending((value) => (value === "shutdown" ? "Confirm shutdown" : "Shutdown"))} />
       </button>
     </box>

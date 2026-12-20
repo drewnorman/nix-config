@@ -1,6 +1,6 @@
 import { createState, onCleanup } from "ags"
 import { execAsync, subprocess } from "ags/process"
-import { parseTailscaleStatus } from "../lib/commands"
+import { parseTailscaleStatus } from "../lib/status"
 import type { TailscaleStatus } from "../types"
 
 export const [tailscaleStatus, setTailscaleStatus] = createState<TailscaleStatus>({

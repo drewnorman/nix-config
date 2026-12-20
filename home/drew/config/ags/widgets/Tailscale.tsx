@@ -58,8 +58,8 @@ export function TailscaleContent() {
   const toggle = () => {
     const command =
       tailscaleStatus().BackendState === "Running"
-        ? "tailscale down"
-        : "tailscale up --timeout=10s --accept-routes"
+        ? ["tailscale", "down"]
+        : ["tailscale", "up", "--timeout=10s", "--accept-routes"]
 
     void run(command).then(refreshTailscaleStatus)
   }

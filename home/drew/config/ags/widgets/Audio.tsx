@@ -1,6 +1,7 @@
 import type { AudioDevice, PopupProps } from "../types"
 import { ToolButton, Row } from "../components/Controls"
-import { run, sh, parseArray } from "../lib/commands"
+import { run, sh } from "../lib/commands"
+import { parseArray } from "../lib/status"
 import { For, createBinding } from "ags"
 import { createPoll } from "ags/time"
 import Astal from "gi://Astal?version=4.0"
@@ -77,7 +78,7 @@ export function AudioContent() {
       <box spacing={8}>
         <button
           class={outputMute((mute) => (mute === "yes" ? "choice active" : "choice"))}
-          onClicked={() => run("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")}
+          onClicked={() => run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])}
         >
           <label label="Mute" />
         </button>
@@ -93,7 +94,7 @@ export function AudioContent() {
         {(sink: AudioDevice) => (
           <button
             class={sink.active ? "choice active" : "choice"}
-            onClicked={() => run(`pactl set-default-sink ${JSON.stringify(sink.name)}`)}
+            onClicked={() => run(["pactl", "set-default-sink", sink.name])}
           >
             <label
               xalign={0}
@@ -109,7 +110,7 @@ export function AudioContent() {
       <box spacing={8}>
         <button
           class={inputMute((mute) => (mute === "yes" ? "choice active" : "choice"))}
-          onClicked={() => run("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")}
+          onClicked={() => run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])}
         >
           <label label="Mute" />
         </button>
@@ -119,7 +120,7 @@ export function AudioContent() {
         {(source: AudioDevice) => (
           <button
             class={source.active ? "choice active" : "choice"}
-            onClicked={() => run(`pactl set-default-source ${JSON.stringify(source.name)}`)}
+            onClicked={() => run(["pactl", "set-default-source", source.name])}
           >
             <label
               xalign={0}
