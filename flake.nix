@@ -27,7 +27,11 @@
       inputs.astal.follows = "astal";
     };
 
-    impermanence.url = "github:nix-community/impermanence";
+    impermanence = {
+      url = "github:nix-community/impermanence";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
 
     sops-nix = {
       url = "git+https://github.com/Mic92/sops-nix";
@@ -50,11 +54,9 @@
     }:
     let
       system = "x86_64-linux";
-      pkgs = import nixpkgs {
-        inherit system;
-        config.allowUnfree = true;
-      };
-      drew = inputs.self.nixosConfigurations.x1c-g9.config.home-manager.users.drew;
+      workstation = inputs.self.nixosConfigurations.x1c-g9;
+      inherit (workstation) pkgs;
+      drew = workstation.config.home-manager.users.drew;
       inherit (drew) home;
       treefmt = inputs.treefmt-nix.lib.evalModule pkgs ./treefmt.nix;
       homeManagerConfig = {
