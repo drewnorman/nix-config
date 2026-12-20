@@ -85,7 +85,10 @@ if nix(false, "info", "lsp", "lua") then
 end
 
 if nix(false, "info", "lsp", "nix") then
-    servers.nixd = default_config
+    -- nixd expects an object, even when there are no workspace overrides.
+    servers.nixd = vim.tbl_deep_extend("force", default_config, {
+        settings = { nixd = vim.empty_dict() },
+    })
 end
 
 if nix(false, "info", "lsp", "tailwind") then
