@@ -7,6 +7,20 @@
 }:
 
 let
+  # WirePlumber manages real and virtual microphones under the same default.
+  # Astal otherwise keeps reporting the previous physical mic after selecting OBS Mic.
+  astal = inputs.astal.packages.${pkgs.stdenv.hostPlatform.system};
+  wireplumber = astal.wireplumber.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace src/node.c \
+        --replace-fail 'astal_wp_media_class_from_string(value);' \
+          'astal_wp_media_class_from_string(g_strcmp0(value, "Audio/Source/Virtual") == 0 ? "Audio/Source" : value);'
+      substituteInPlace src/endpoint.c \
+        --replace-fail 'wp_pipewire_object_get_property(WP_PIPEWIRE_OBJECT(node), "media.class");' \
+          'wp_pipewire_object_get_property(WP_PIPEWIRE_OBJECT(node), "media.class");
+          if (g_strcmp0(media_class, "Audio/Source/Virtual") == 0) media_class = "Audio/Source";'
+    '';
+  });
   layout = pkgs.writeText "display-layout.ts" "export const displays = ${builtins.toJSON displayLayout}";
   agsConfig = pkgs.runCommand "drew-ags-config" { } ''
     mkdir -p "$out"
@@ -22,7 +36,7 @@ in
     configDir = agsConfig;
     systemd.enable = true;
     extraPackages =
-      with inputs.astal.packages.${pkgs.stdenv.hostPlatform.system};
+      with astal;
       [
         battery
         bluetooth
@@ -39,11 +53,9 @@ in
         gnused
         jq
         procps
-        pulseaudio
         sway
         systemd
         tailscale
-        wireplumber
       ]);
   };
 }

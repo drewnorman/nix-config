@@ -1,11 +1,5 @@
 import type { Accessor } from "ags"
 
-export type AudioDevice = {
-  name: string
-  description: string
-  active: boolean
-}
-
 export type StatusJson = {
   running?: boolean
   period?: string

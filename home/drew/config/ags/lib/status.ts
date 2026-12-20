@@ -14,11 +14,6 @@ const str = (v: unknown) => (typeof v === "string" ? v : undefined)
 const strings = (v: unknown) =>
   Array.isArray(v) ? v.filter((s): s is string => typeof s === "string") : undefined
 
-export function parseArray<T>(raw: string): T[] {
-  const v = parseJson(raw)
-  return Array.isArray(v) ? (v.filter((item) => record(item)) as T[]) : []
-}
-
 export function parseStatus(raw: string): StatusJson {
   const v = parseJson(raw)
   if (!record(v) || typeof v.running !== "boolean") return {}
