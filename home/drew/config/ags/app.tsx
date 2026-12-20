@@ -31,10 +31,13 @@ app.start({
       }
       for (const monitor of monitors) {
         if (bars.has(monitor)) continue
-        bars.set(monitor, createRoot((dispose) => {
-          Bar({ gdkmonitor: monitor })
-          return dispose
-        }))
+        bars.set(
+          monitor,
+          createRoot((dispose) => {
+            Bar({ gdkmonitor: monitor })
+            return dispose
+          }),
+        )
       }
     }
 

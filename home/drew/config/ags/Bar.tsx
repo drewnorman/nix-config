@@ -76,20 +76,30 @@ type SwayState = {
   workspaces: Array<SwayWorkspace>
 }
 
-type PopupName = "" | "clock" | "network" | "tailscale" | "bluetooth" | "audio" | "display" | "performance" | "session" | "power"
+type PopupName =
+  | ""
+  | "clock"
+  | "network"
+  | "tailscale"
+  | "bluetooth"
+  | "audio"
+  | "display"
+  | "performance"
+  | "session"
+  | "power"
 
 const sh = (cmd: string) => `bash -lc ${JSON.stringify(cmd)}`
 const profileBin = "/etc/profiles/per-user/drew/bin"
 const command = (name: string) => `${profileBin}/${name}`
-const iwdStationPath = "busctl tree net.connman.iwd 2>/dev/null | awk '/\\/net\\/connman\\/iwd\\/[0-9]+\\/[0-9]+$/ { print $NF; exit }'"
+const iwdStationPath =
+  "busctl tree net.connman.iwd 2>/dev/null | awk '/\\/net\\/connman\\/iwd\\/[0-9]+\\/[0-9]+$/ { print $NF; exit }'"
 const defaultSinkCommand =
-  "wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk -F ' = ' '/node.description|node.nick|node.name/ { gsub(/^\"|\"$/, \"\", $2); print $2; found=1; exit } END { if (!found) printf \"Unknown\" }'"
+  'wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk -F \' = \' \'/node.description|node.nick|node.name/ { gsub(/^"|"$/, "", $2); print $2; found=1; exit } END { if (!found) printf "Unknown" }\''
 const defaultSourceCommand =
-  "wpctl inspect @DEFAULT_AUDIO_SOURCE@ 2>/dev/null | awk -F ' = ' '/node.description|node.nick|node.name/ { gsub(/^\"|\"$/, \"\", $2); print $2; found=1; exit } END { if (!found) printf \"Unknown\" }'"
+  'wpctl inspect @DEFAULT_AUDIO_SOURCE@ 2>/dev/null | awk -F \' = \' \'/node.description|node.nick|node.name/ { gsub(/^"|"$/, "", $2); print $2; found=1; exit } END { if (!found) printf "Unknown" }\''
 const keepAwakeUnit = "drew-ags-keep-awake.service"
 const keepAwakeStatusCommand = `systemctl --user is-active --quiet ${keepAwakeUnit} && printf true || printf false`
-const keepAwakeToggleCommand =
-  `if systemctl --user is-active --quiet ${keepAwakeUnit}; then systemctl --user stop ${keepAwakeUnit}; else systemd-run --user --unit=drew-ags-keep-awake --property=Type=exec --property=Description='AGS keep awake inhibitor' --collect systemd-inhibit --what=idle:sleep --who=ags --why='AGS keep awake' sleep infinity; fi`
+const keepAwakeToggleCommand = `if systemctl --user is-active --quiet ${keepAwakeUnit}; then systemctl --user stop ${keepAwakeUnit}; else systemd-run --user --unit=drew-ags-keep-awake --property=Type=exec --property=Description='AGS keep awake inhibitor' --collect systemd-inhibit --what=idle:sleep --who=ags --why='AGS keep awake' sleep infinity; fi`
 const run = async (cmd: string) => {
   try {
     await execAsync(sh(cmd))
@@ -168,7 +178,9 @@ const bluetoothConnected = createBinding(bluetooth, "isConnected")
 const powerIcon = createPoll(
   "󰁹",
   10000,
-  sh("ac=$(cat /sys/class/power_supply/AC/online 2>/dev/null || printf 0); capacity=$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null || printf 100); if [ \"$ac\" = 1 ]; then printf '󰚥'; elif [ \"$capacity\" -le 15 ]; then printf '󰁺'; elif [ \"$capacity\" -le 30 ]; then printf '󰁼'; elif [ \"$capacity\" -le 55 ]; then printf '󰁾'; elif [ \"$capacity\" -le 80 ]; then printf '󰂀'; else printf '󰁹'; fi"),
+  sh(
+    "ac=$(cat /sys/class/power_supply/AC/online 2>/dev/null || printf 0); capacity=$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null || printf 100); if [ \"$ac\" = 1 ]; then printf '󰚥'; elif [ \"$capacity\" -le 15 ]; then printf '󰁺'; elif [ \"$capacity\" -le 30 ]; then printf '󰁼'; elif [ \"$capacity\" -le 55 ]; then printf '󰁾'; elif [ \"$capacity\" -le 80 ]; then printf '󰂀'; else printf '󰁹'; fi",
+  ),
 )
 const closePopupCallbacks = new Set<() => void>()
 let swayEvents: ReturnType<typeof subprocess> | null = null
@@ -248,7 +260,10 @@ const slotOutput = (num: number) => {
 
 const workspacesForConnector = ({ outputs, workspaces }: SwayState, connector: string) => {
   const slots = workspaceSlots[connector] ?? []
-  const activeOutputs = outputs.filter((output) => output.active).map((output) => output.name).filter(Boolean)
+  const activeOutputs = outputs
+    .filter((output) => output.active)
+    .map((output) => output.name)
+    .filter(Boolean)
   const firstActiveOutput = activeOutputs[0] ?? connector
   const nums = Array.from(new Set([...slots, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).sort((a, b) => a - b)
 
@@ -257,21 +272,25 @@ const workspacesForConnector = ({ outputs, workspaces }: SwayState, connector: s
     const slotOutputActive = activeOutputs.includes(output)
     if (output !== connector && (slotOutputActive || connector !== firstActiveOutput)) return []
 
-    const workspace = workspaces.find((item) => item.num === num && (item.output === connector || item.output === output))
+    const workspace = workspaces.find(
+      (item) => item.num === num && (item.output === connector || item.output === output),
+    )
     const active = Boolean(workspace?.visible)
     const nonEmpty = Boolean(workspace && (workspace.representation ?? "") !== "")
     if (!active && !nonEmpty) return []
 
-    return [{
-      num,
-      name: workspace?.name ?? `${num}`,
-      active,
-      visible: workspace?.visible ?? false,
-      focused: workspace?.focused ?? false,
-      urgent: workspace?.urgent ?? false,
-      current_workspace: active,
-      non_empty: nonEmpty,
-    }]
+    return [
+      {
+        num,
+        name: workspace?.name ?? `${num}`,
+        active,
+        visible: workspace?.visible ?? false,
+        focused: workspace?.focused ?? false,
+        urgent: workspace?.urgent ?? false,
+        current_workspace: active,
+        non_empty: nonEmpty,
+      },
+    ]
   })
 }
 
@@ -371,7 +390,7 @@ function ToolButton({
     <button
       tooltipText={tooltipText}
       class={popup((active: PopupName) =>
-        ["tool", className ?? "", active === name ? "active" : ""].filter(Boolean).join(" ")
+        ["tool", className ?? "", active === name ? "active" : ""].filter(Boolean).join(" "),
       )}
       onClicked={() => setPopup(popup() === name ? "" : name)}
     >
@@ -392,7 +411,14 @@ function Row({
   return (
     <box class="row" spacing={10}>
       <label class="row-label" xalign={0} label={label} />
-      <label class="row-value" xalign={1} hexpand ellipsize={3} maxWidthChars={valueMaxWidthChars} label={value} />
+      <label
+        class="row-value"
+        xalign={1}
+        hexpand
+        ellipsize={3}
+        maxWidthChars={valueMaxWidthChars}
+        label={value}
+      />
     </box>
   )
 }
@@ -414,13 +440,12 @@ function Workspaces({ connector }: { connector: string }) {
             workspace.focused ? "focused" : "",
             workspace.non_empty ? "non-empty" : "",
             workspace.urgent ? "urgent" : "",
-          ].filter(Boolean).join(" ")
+          ]
+            .filter(Boolean)
+            .join(" ")
 
           return (
-            <button
-              class={className}
-              onClicked={() => run(`swaymsg workspace number ${workspace.num}`)}
-            >
+            <button class={className} onClicked={() => run(`swaymsg workspace number ${workspace.num}`)}>
               <label label={`${workspace.num}`} />
             </button>
           )
@@ -447,12 +472,14 @@ function AudioButton({ popup, setPopup }: PopupProps) {
   const wp = AstalWp.get_default()
   const volume = wp ? createBinding(wp, "defaultSpeaker", "volume") : null
   const muted = wp ? createBinding(wp, "defaultSpeaker", "mute") : null
-  const label = volume ? volume((value) => {
-    if (muted?.()) return "󰖁"
-    if (value == null || value < 0.34) return "󰕿"
-    if (value < 0.67) return "󰖀"
-    return "󰕾"
-  }) : "󰕾"
+  const label = volume
+    ? volume((value) => {
+        if (muted?.()) return "󰖁"
+        if (value == null || value < 0.34) return "󰕿"
+        if (value < 0.67) return "󰖀"
+        return "󰕾"
+      })
+    : "󰕾"
 
   return <ToolButton name="audio" className="audio" label={label} popup={popup} setPopup={setPopup} />
 }
@@ -466,23 +493,39 @@ function AudioContent() {
     "[]",
     2000,
     sh(
-      "default=$(pactl get-default-sink 2>/dev/null || true); pactl -f json list sinks 2>/dev/null | jq -c --arg default \"$default\" '[.[] | select(.name != null) | {name, description: (.description // .properties[\"device.description\"] // .name), active: (.name == $default)}]'",
+      'default=$(pactl get-default-sink 2>/dev/null || true); pactl -f json list sinks 2>/dev/null | jq -c --arg default "$default" \'[.[] | select(.name != null) | {name, description: (.description // .properties["device.description"] // .name), active: (.name == $default)}]\'',
     ),
   )
   const sources = createPoll(
     "[]",
     2000,
     sh(
-      "default=$(pactl get-default-source 2>/dev/null || true); pactl -f json list sources 2>/dev/null | jq -c --arg default \"$default\" '[.[] | select(.name != null) | select((.name | endswith(\".monitor\")) | not) | {name, description: (.description // .properties[\"device.description\"] // .name), active: (.name == $default)}]'",
+      'default=$(pactl get-default-source 2>/dev/null || true); pactl -f json list sources 2>/dev/null | jq -c --arg default "$default" \'[.[] | select(.name != null) | select((.name | endswith(".monitor")) | not) | {name, description: (.description // .properties["device.description"] // .name), active: (.name == $default)}]\'',
     ),
   )
 
-  const outputMute = createPoll("no", 500, sh("wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -q '\\[MUTED\\]' && printf yes || printf no"))
-  const inputMute = createPoll("no", 500, sh("wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null | grep -q '\\[MUTED\\]' && printf yes || printf no"))
+  const outputMute = createPoll(
+    "no",
+    500,
+    sh(
+      "wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -q '\\[MUTED\\]' && printf yes || printf no",
+    ),
+  )
+  const inputMute = createPoll(
+    "no",
+    500,
+    sh(
+      "wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null | grep -q '\\[MUTED\\]' && printf yes || printf no",
+    ),
+  )
   const defaultSink = createPoll("Unknown", 2000, sh(defaultSinkCommand))
   const defaultSource = createPoll("Unknown", 2000, sh(defaultSourceCommand))
-  const defaultSinkLabel = defaultSpeaker ? defaultSpeaker((device: any) => device?.description || defaultSink()) : defaultSink
-  const defaultSourceLabel = defaultMicrophone ? defaultMicrophone((device: any) => device?.description || defaultSource()) : defaultSource
+  const defaultSinkLabel = defaultSpeaker
+    ? defaultSpeaker((device: any) => device?.description || defaultSink())
+    : defaultSink
+  const defaultSourceLabel = defaultMicrophone
+    ? defaultMicrophone((device: any) => device?.description || defaultSource())
+    : defaultSource
   const speakerVolume = speaker ? createBinding(speaker, "volume") : 0
 
   return (
@@ -505,8 +548,16 @@ function AudioContent() {
       <Row label="Default" value={defaultSinkLabel} valueMaxWidthChars={32} />
       <For each={sinks((raw) => parseArray<AudioDevice>(raw))}>
         {(sink: AudioDevice) => (
-          <button class={sink.active ? "choice active" : "choice"} onClicked={() => run(`pactl set-default-sink ${JSON.stringify(sink.name)}`)}>
-            <label xalign={0} ellipsize={3} maxWidthChars={34} label={`${sink.active ? "* " : ""}${sink.description}`} />
+          <button
+            class={sink.active ? "choice active" : "choice"}
+            onClicked={() => run(`pactl set-default-sink ${JSON.stringify(sink.name)}`)}
+          >
+            <label
+              xalign={0}
+              ellipsize={3}
+              maxWidthChars={34}
+              label={`${sink.active ? "* " : ""}${sink.description}`}
+            />
           </button>
         )}
       </For>
@@ -523,8 +574,16 @@ function AudioContent() {
       <Row label="Default" value={defaultSourceLabel} valueMaxWidthChars={32} />
       <For each={sources((raw) => parseArray<AudioDevice>(raw))}>
         {(source: AudioDevice) => (
-          <button class={source.active ? "choice active" : "choice"} onClicked={() => run(`pactl set-default-source ${JSON.stringify(source.name)}`)}>
-            <label xalign={0} ellipsize={3} maxWidthChars={34} label={`${source.active ? "* " : ""}${source.description}`} />
+          <button
+            class={source.active ? "choice active" : "choice"}
+            onClicked={() => run(`pactl set-default-source ${JSON.stringify(source.name)}`)}
+          >
+            <label
+              xalign={0}
+              ellipsize={3}
+              maxWidthChars={34}
+              label={`${source.active ? "* " : ""}${source.description}`}
+            />
           </button>
         )}
       </For>
@@ -543,13 +602,25 @@ function BluetoothContent() {
 
   return (
     <box orientation={Gtk.Orientation.VERTICAL} spacing={8}>
-      <Row label="Status" value={bluetoothConnected((connected) => connected ? "Connected" : "Disconnected")} />
+      <Row
+        label="Status"
+        value={bluetoothConnected((connected) => (connected ? "Connected" : "Disconnected"))}
+      />
       <label class="section-title" xalign={0} label="Connected devices" />
-      <label class="choice readonly-choice" xalign={0} visible={bluetoothConnected((connected) => !connected)} label="No connected devices" />
+      <label
+        class="choice readonly-choice"
+        xalign={0}
+        visible={bluetoothConnected((connected) => !connected)}
+        label="No connected devices"
+      />
       <For each={devices}>
         {(device) => (
           <box class="choice active readonly-choice" visible={createBinding(device, "connected")} spacing={8}>
-            <label xalign={0} ellipsize={3} label={createBinding(device, "alias")((alias) => alias || "Bluetooth device")} />
+            <label
+              xalign={0}
+              ellipsize={3}
+              label={createBinding(device, "alias")((alias) => alias || "Bluetooth device")}
+            />
           </box>
         )}
       </For>
@@ -558,7 +629,9 @@ function BluetoothContent() {
 }
 
 function NetworkButton({ popup, setPopup }: PopupProps) {
-  return <ToolButton name="network" className="network" label={networkIcon} popup={popup} setPopup={setPopup} />
+  return (
+    <ToolButton name="network" className="network" label={networkIcon} popup={popup} setPopup={setPopup} />
+  )
 }
 
 function NetworkContent() {
@@ -572,7 +645,9 @@ function NetworkContent() {
   const networks = createPoll(
     "[]",
     10000,
-    sh(`station=$(${iwdStationPath}); if [ -z "$station" ]; then printf '[]'; exit 0; fi; busctl --json=short call net.connman.iwd "$station" net.connman.iwd.Station GetOrderedNetworks 2>/dev/null | jq -r '.data[0][][0]' | head -n 8 | while IFS= read -r path; do name=$(busctl --json=short get-property net.connman.iwd "$path" net.connman.iwd.Network Name 2>/dev/null | jq -r '.data // empty'); type=$(busctl --json=short get-property net.connman.iwd "$path" net.connman.iwd.Network Type 2>/dev/null | jq -r '.data // empty'); connected=$(busctl --json=short get-property net.connman.iwd "$path" net.connman.iwd.Network Connected 2>/dev/null | jq -r '.data // false'); [ -n "$name" ] && jq -cn --arg ssid "$name" --arg type "$type" --argjson connected "$connected" '{ssid: $ssid, locked: ($type != "open"), connected: $connected}'; done | jq -s -c '.'`),
+    sh(
+      `station=$(${iwdStationPath}); if [ -z "$station" ]; then printf '[]'; exit 0; fi; busctl --json=short call net.connman.iwd "$station" net.connman.iwd.Station GetOrderedNetworks 2>/dev/null | jq -r '.data[0][][0]' | head -n 8 | while IFS= read -r path; do name=$(busctl --json=short get-property net.connman.iwd "$path" net.connman.iwd.Network Name 2>/dev/null | jq -r '.data // empty'); type=$(busctl --json=short get-property net.connman.iwd "$path" net.connman.iwd.Network Type 2>/dev/null | jq -r '.data // empty'); connected=$(busctl --json=short get-property net.connman.iwd "$path" net.connman.iwd.Network Connected 2>/dev/null | jq -r '.data // false'); [ -n "$name" ] && jq -cn --arg ssid "$name" --arg type "$type" --argjson connected "$connected" '{ssid: $ssid, locked: ($type != "open"), connected: $connected}'; done | jq -s -c '.'`,
+    ),
   )
 
   return (
@@ -588,7 +663,13 @@ function NetworkContent() {
           )
         }
       </With>
-      <button onClicked={() => run(`station=$(${iwdStationPath}); [ -n "$station" ] && busctl call net.connman.iwd "$station" net.connman.iwd.Station Scan`)}>
+      <button
+        onClicked={() =>
+          run(
+            `station=$(${iwdStationPath}); [ -n "$station" ] && busctl call net.connman.iwd "$station" net.connman.iwd.Station Scan`,
+          )
+        }
+      >
         <label label="Scan Wi-Fi" />
       </button>
       <For each={networks((raw) => parseArray<WifiNetwork>(raw))}>
@@ -604,10 +685,21 @@ function NetworkContent() {
 }
 
 function TailscaleButton({ popup, setPopup }: PopupProps) {
-  const label = tailscaleStatus((value) => value.BackendState === "Running" ? "󰌷" : "󰌸")
-  const tooltip = tailscaleStatus((value) => `Tailscale ${value.BackendState === "Running" ? "active" : "inactive"}`)
+  const label = tailscaleStatus((value) => (value.BackendState === "Running" ? "󰌷" : "󰌸"))
+  const tooltip = tailscaleStatus(
+    (value) => `Tailscale ${value.BackendState === "Running" ? "active" : "inactive"}`,
+  )
 
-  return <ToolButton name="tailscale" className="tailscale" label={label} tooltipText={tooltip} popup={popup} setPopup={setPopup} />
+  return (
+    <ToolButton
+      name="tailscale"
+      className="tailscale"
+      label={label}
+      tooltipText={tooltip}
+      popup={popup}
+      setPopup={setPopup}
+    />
+  )
 }
 
 function TailscaleContent() {
@@ -615,20 +707,22 @@ function TailscaleContent() {
 
   const stateLabel = tailscaleStatus((value) => tailscaleStateLabel(value.BackendState))
   const device = tailscaleStatus((value) =>
-    (value.Self?.DNSName || value.Self?.HostName || "Unavailable").replace(/\.$/, "")
+    (value.Self?.DNSName || value.Self?.HostName || "Unavailable").replace(/\.$/, ""),
   )
   const tailnet = tailscaleStatus((value) => value.CurrentTailnet?.Name ?? "Unavailable")
   const ipv4 = tailscaleStatus((value) => value.TailscaleIPs?.find((ip) => !ip.includes(":")) ?? "None")
   const ipv6 = tailscaleStatus((value) => value.TailscaleIPs?.find((ip) => ip.includes(":")) ?? "None")
-  const exitNode = tailscaleStatus((value) => value.ExitNodeStatus
-    ? `${value.ExitNodeStatus.Online ? "Online" : "Offline"}${value.ExitNodeStatus.TailscaleIPs?.[0] ? ` (${value.ExitNodeStatus.TailscaleIPs[0]})` : ""}`
-    : "Not in use"
+  const exitNode = tailscaleStatus((value) =>
+    value.ExitNodeStatus
+      ? `${value.ExitNodeStatus.Online ? "Online" : "Offline"}${value.ExitNodeStatus.TailscaleIPs?.[0] ? ` (${value.ExitNodeStatus.TailscaleIPs[0]})` : ""}`
+      : "Not in use",
   )
   const active = tailscaleStatus((value) => value.BackendState === "Running")
   const toggle = () => {
-    const command = tailscaleStatus().BackendState === "Running"
-      ? "tailscale down"
-      : "tailscale up --timeout=10s --accept-routes"
+    const command =
+      tailscaleStatus().BackendState === "Running"
+        ? "tailscale down"
+        : "tailscale up --timeout=10s --accept-routes"
 
     void run(command).then(refreshTailscaleStatus)
   }
@@ -641,8 +735,8 @@ function TailscaleContent() {
       <Row label="IPv4" value={ipv4} />
       <Row label="IPv6" value={ipv6} valueMaxWidthChars={36} />
       <Row label="Exit node" value={exitNode} valueMaxWidthChars={36} />
-      <button class={active((value) => value ? "choice active" : "choice")} onClicked={toggle}>
-        <label label={active((value) => value ? "Disconnect" : "Connect")} />
+      <button class={active((value) => (value ? "choice active" : "choice"))} onClicked={toggle}>
+        <label label={active((value) => (value ? "Disconnect" : "Connect"))} />
       </button>
     </box>
   )
@@ -656,13 +750,24 @@ function PowerContent() {
   const details = createPoll(
     "",
     30000,
-    sh("printf 'Status: '; cat /sys/class/power_supply/BAT0/status 2>/dev/null || true; printf 'Capacity: '; cat /sys/class/power_supply/BAT0/capacity 2>/dev/null | sed 's/$/%/' || true"),
+    sh(
+      "printf 'Status: '; cat /sys/class/power_supply/BAT0/status 2>/dev/null || true; printf 'Capacity: '; cat /sys/class/power_supply/BAT0/capacity 2>/dev/null | sed 's/$/%/' || true",
+    ),
   )
 
   return (
     <box orientation={Gtk.Orientation.VERTICAL} spacing={8}>
       <Row label="Battery" value={details} />
-      <Row label="AC" value={createPoll("", 30000, sh("cat /sys/class/power_supply/AC/online 2>/dev/null | sed 's/1/connected/;s/0/disconnected/' || true"))} />
+      <Row
+        label="AC"
+        value={createPoll(
+          "",
+          30000,
+          sh(
+            "cat /sys/class/power_supply/AC/online 2>/dev/null | sed 's/1/connected/;s/0/disconnected/' || true",
+          ),
+        )}
+      />
     </box>
   )
 }
@@ -675,7 +780,9 @@ function DisplayContent() {
   const brightness = createPoll(
     "0",
     2000,
-    sh("awk '{ cur=$1 } FNR==NR { max=$1; next } END { if (max > 0) printf \"%d\", cur * 100 / max }' /sys/class/backlight/intel_backlight/max_brightness /sys/class/backlight/intel_backlight/brightness"),
+    sh(
+      "awk '{ cur=$1 } FNR==NR { max=$1; next } END { if (max > 0) printf \"%d\", cur * 100 / max }' /sys/class/backlight/intel_backlight/max_brightness /sys/class/backlight/intel_backlight/brightness",
+    ),
   )
   const gammastep = createPoll("{}", 10000, command("waybar-gammastep-status"))
 
@@ -685,7 +792,9 @@ function DisplayContent() {
       <slider
         widthRequest={260}
         value={brightness((b) => Number(b) / 100)}
-        onChangeValue={({ value }: Astal.Slider) => void run(`brightnessctl set ${Math.round(value * 100)}% || true`)}
+        onChangeValue={({ value }: Astal.Slider) =>
+          void run(`brightnessctl set ${Math.round(value * 100)}% || true`)
+        }
       />
       <With value={gammastep(parseStatus)}>
         {(status: StatusJson) => (
@@ -708,7 +817,13 @@ function PerformanceButton({ popup, setPopup }: PopupProps) {
 function PerformanceContent() {
   const cpu = createPoll("0%", 3000, sh("top -bn1 | awk '/Cpu\\(s\\)/ { printf \"%d%%\", 100 - $8 }'"))
   const memory = createPoll("0%", 5000, sh("free | awk '/Mem:/ { printf \"%d%%\", $3 * 100 / $2 }'"))
-  const temp = createPoll("", 5000, sh("for t in /sys/class/thermal/thermal_zone*/temp; do awk '{ printf \"%d°C\", $1 / 1000 }' \"$t\"; break; done"))
+  const temp = createPoll(
+    "",
+    5000,
+    sh(
+      'for t in /sys/class/thermal/thermal_zone*/temp; do awk \'{ printf "%d°C", $1 / 1000 }\' "$t"; break; done',
+    ),
+  )
 
   return (
     <box orientation={Gtk.Orientation.VERTICAL} spacing={8}>
@@ -724,11 +839,7 @@ function SessionButton({ popup, setPopup }: PopupProps) {
 }
 
 function SessionContent() {
-  const idle = createPoll(
-    "false",
-    2000,
-    sh(keepAwakeStatusCommand),
-  )
+  const idle = createPoll("false", 2000, sh(keepAwakeStatusCommand))
   const [pending, setPending] = createState("")
   const toggleIdle = () => run(keepAwakeToggleCommand)
   const confirm = (action: string, command: string) => {
@@ -836,7 +947,10 @@ function TrayItem({ item }: { item: AstalTray.TrayItem }) {
         }
       }}
     >
-      <image gicon={createBinding(item, "gicon") as Accessor<NonNullable<typeof item.gicon>>} pixelSize={16} />
+      <image
+        gicon={createBinding(item, "gicon") as Accessor<NonNullable<typeof item.gicon>>}
+        pixelSize={16}
+      />
     </button>
   )
 }
@@ -887,9 +1001,7 @@ function PopupWindow({
       application={app}
     >
       <box class="popover" orientation={Gtk.Orientation.VERTICAL} spacing={8}>
-        <With value={popup}>
-          {(active: PopupName) => (active === name ? render() : <box />)}
-        </With>
+        <With value={popup}>{(active: PopupName) => (active === name ? render() : <box />)}</With>
       </box>
     </window>
   )
@@ -979,15 +1091,78 @@ export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
           </box>
         </centerbox>
       </window>
-      <PopupWindow name="clock" popup={popup} connector={connector} gdkmonitor={gdkmonitor} render={() => <ClockContent />} register={(self) => popupWins.push(self)} />
-      <PopupWindow name="network" popup={popup} connector={connector} gdkmonitor={gdkmonitor} render={() => <NetworkContent />} register={(self) => popupWins.push(self)} />
-      <PopupWindow name="tailscale" popup={popup} connector={connector} gdkmonitor={gdkmonitor} render={() => <TailscaleContent />} register={(self) => popupWins.push(self)} />
-      <PopupWindow name="bluetooth" popup={popup} connector={connector} gdkmonitor={gdkmonitor} render={() => <BluetoothContent />} register={(self) => popupWins.push(self)} />
-      <PopupWindow name="audio" popup={popup} connector={connector} gdkmonitor={gdkmonitor} render={() => <AudioContent />} register={(self) => popupWins.push(self)} />
-      <PopupWindow name="display" popup={popup} connector={connector} gdkmonitor={gdkmonitor} render={() => <DisplayContent />} register={(self) => popupWins.push(self)} />
-      <PopupWindow name="performance" popup={popup} connector={connector} gdkmonitor={gdkmonitor} render={() => <PerformanceContent />} register={(self) => popupWins.push(self)} />
-      <PopupWindow name="session" popup={popup} connector={connector} gdkmonitor={gdkmonitor} render={() => <SessionContent />} register={(self) => popupWins.push(self)} />
-      <PopupWindow name="power" popup={popup} connector={connector} gdkmonitor={gdkmonitor} render={() => <PowerContent />} register={(self) => popupWins.push(self)} />
+      <PopupWindow
+        name="clock"
+        popup={popup}
+        connector={connector}
+        gdkmonitor={gdkmonitor}
+        render={() => <ClockContent />}
+        register={(self) => popupWins.push(self)}
+      />
+      <PopupWindow
+        name="network"
+        popup={popup}
+        connector={connector}
+        gdkmonitor={gdkmonitor}
+        render={() => <NetworkContent />}
+        register={(self) => popupWins.push(self)}
+      />
+      <PopupWindow
+        name="tailscale"
+        popup={popup}
+        connector={connector}
+        gdkmonitor={gdkmonitor}
+        render={() => <TailscaleContent />}
+        register={(self) => popupWins.push(self)}
+      />
+      <PopupWindow
+        name="bluetooth"
+        popup={popup}
+        connector={connector}
+        gdkmonitor={gdkmonitor}
+        render={() => <BluetoothContent />}
+        register={(self) => popupWins.push(self)}
+      />
+      <PopupWindow
+        name="audio"
+        popup={popup}
+        connector={connector}
+        gdkmonitor={gdkmonitor}
+        render={() => <AudioContent />}
+        register={(self) => popupWins.push(self)}
+      />
+      <PopupWindow
+        name="display"
+        popup={popup}
+        connector={connector}
+        gdkmonitor={gdkmonitor}
+        render={() => <DisplayContent />}
+        register={(self) => popupWins.push(self)}
+      />
+      <PopupWindow
+        name="performance"
+        popup={popup}
+        connector={connector}
+        gdkmonitor={gdkmonitor}
+        render={() => <PerformanceContent />}
+        register={(self) => popupWins.push(self)}
+      />
+      <PopupWindow
+        name="session"
+        popup={popup}
+        connector={connector}
+        gdkmonitor={gdkmonitor}
+        render={() => <SessionContent />}
+        register={(self) => popupWins.push(self)}
+      />
+      <PopupWindow
+        name="power"
+        popup={popup}
+        connector={connector}
+        gdkmonitor={gdkmonitor}
+        render={() => <PowerContent />}
+        register={(self) => popupWins.push(self)}
+      />
     </Fragment>
   )
 }
