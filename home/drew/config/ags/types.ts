@@ -37,13 +37,10 @@ export type TailscaleStatus = {
 
 export type WorkspaceSlot = {
   num: number
-  name: string
-  active?: boolean
-  visible?: boolean
-  focused?: boolean
-  current_workspace?: boolean
-  non_empty?: boolean
-  urgent?: boolean
+  focused: boolean
+  visible: boolean
+  nonEmpty: boolean
+  urgent: boolean
 }
 
 export type SwayOutput = {

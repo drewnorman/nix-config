@@ -1,3 +1,4 @@
+import { startSway } from "./services/sway"
 import { createRoot, onCleanup } from "ags"
 import app from "ags/gtk4/app"
 import Gdk from "gi://Gdk?version=4.0"
@@ -20,6 +21,7 @@ app.start({
   gtkTheme: "Adwaita",
   main() {
     startBarStatus()
+    startSway()
 
     // Each live monitor owns the reactive scope for its bar and popup windows.
     const bars = new Map<Gdk.Monitor, () => void>()
