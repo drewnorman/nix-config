@@ -2,7 +2,7 @@ import type { PopupProps } from "../types"
 import { ToolButton } from "../components/Controls"
 import { command, run } from "../lib/commands"
 import { createComputed, createState } from "ags"
-import { awake, busy, toggleAwake } from "../services/keepAwake"
+import { awake, busy, toggleAwake } from "../services/session"
 import Gtk from "gi://Gtk?version=4.0"
 
 export function SessionButton({ popup, setPopup }: PopupProps) {

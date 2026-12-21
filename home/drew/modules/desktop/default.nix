@@ -14,6 +14,7 @@ in
     ./ags.nix
     ./audio.nix
     ./browsers.nix
+    ./clipboard.nix
     ./displays.nix
     ./notifications.nix
     ./sway.nix

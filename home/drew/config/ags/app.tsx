@@ -1,5 +1,5 @@
 import { startHardware } from "./services/hardware"
-import { startKeepAwake } from "./services/keepAwake"
+import { startSessionStatus } from "./services/session"
 import { startNetwork } from "./services/network"
 import { startSway } from "./services/sway"
 import { createRoot, onCleanup } from "ags"
@@ -25,7 +25,7 @@ app.start({
   main() {
     startBarStatus()
     startHardware()
-    startKeepAwake()
+    startSessionStatus()
     startSway()
     startNetwork()
 
