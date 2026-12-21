@@ -43,6 +43,12 @@ for key in a r; do
   wtype -M alt -M shift -P p -k "$key" -p p -m shift -m alt
   until_true test -e "chord-$key"
 done
+wtype -k Print
+until_true test -e chord-copy
+wtype -M shift -k Print -m shift
+until_true test -e chord-annotate
+wtype -M alt -k Print -m alt
+until_true test -e chord-output
 windows 'length == 0'
 picker
 wtype -s 300 -k Escape -s 150

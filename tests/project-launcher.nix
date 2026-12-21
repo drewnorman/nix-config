@@ -34,7 +34,8 @@ pkgs.runCommand "project-launcher-test"
     cp ${drew.xdg.configFile."tmux/tmux.conf".source} .config/tmux/tmux.conf
     grep -E '^set \$mod |project-launcher|drew-project-picker' ${swayConfig} > sway.conf
     # Preserve the real key definitions but never invoke screenshot tools.
-    sed -nE 's/^(bindsym .*Shift\+p\+([ar])) exec grim .*/\1 exec touch chord-\2/p' ${swayConfig} >> sway.conf
+    sed -nE 's/^(bindsym .*Shift\+p\+([ar])) exec screenshot .*/\1 exec touch chord-\2/p' ${swayConfig} >> sway.conf
+    sed -nE 's/^(bindsym .*Print) exec screenshot ([a-z]+)$/\1 exec touch chord-\2/p' ${swayConfig} >> sway.conf
     bash ${./project-windows.sh}
     touch "$out"
   ''

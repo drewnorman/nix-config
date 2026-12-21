@@ -30,6 +30,24 @@ let
     '';
   };
 
+  screenshotPython = pkgs.python3.withPackages (p: [ p.pillow ]);
+  screenshot = pkgs.writeShellApplication {
+    name = "screenshot";
+    runtimeInputs = with pkgs; [
+      bash
+      coreutils
+      grim
+      libnotify
+      satty
+      slurp
+      sway-unwrapped
+      wl-clipboard
+    ];
+    text = ''
+      exec ${screenshotPython}/bin/python3 -I ${../../scripts/screenshot.py} "$@"
+    '';
+  };
+
   lockScreen = pkgs.writeShellApplication {
     name = "lock-screen";
     runtimeInputs = [ pkgs.swaylock-effects ];
@@ -58,6 +76,7 @@ in
   home.packages = with pkgs; [
     lockScreen
     projectLauncher
+    screenshot
     toggleCapsEscape
   ];
   xdg.configFile = {
