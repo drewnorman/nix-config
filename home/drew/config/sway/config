@@ -51,6 +51,21 @@ bindsym $mod+Shift+k+s exec toggle-caps-escape
 bindsym $mod+Shift+b+c exec airpods-connect
 bindsym $mod+Shift+b+d exec airpods-disconnect
 
+# Follow the same default endpoints as AGS. Only level adjustments repeat.
+bindsym XF86AudioRaiseVolume exec wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
+bindsym XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+bindsym --no-repeat XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+bindsym --no-repeat XF86AudioMicMute exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+
+bindsym --no-repeat XF86AudioPlay exec playerctl play-pause
+bindsym --no-repeat XF86AudioPause exec playerctl pause
+bindsym --no-repeat XF86AudioPrev exec playerctl previous
+bindsym --no-repeat XF86AudioNext exec playerctl next
+bindsym --no-repeat XF86AudioStop exec playerctl stop
+
+bindsym XF86MonBrightnessUp exec brightnessctl -d intel_backlight -q set +5%
+bindsym XF86MonBrightnessDown exec dim-panel
+
 # Focus and movement
 bindsym $mod+$left focus left
 bindsym $mod+$down focus down

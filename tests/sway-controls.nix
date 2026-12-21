@@ -3,13 +3,22 @@
 let
   sway = drew.xdg.configFile."sway/config".source;
   layout = drew.xdg.configFile."sway/config.local".source;
+  dimPanel = pkgs.lib.findFirst (
+    p: p.name == "dim-panel"
+  ) (throw "Missing panel dimmer") drew.home.packages;
   mock = pkgs.writeShellScript "record-shortcut" ''
-    printf '%s %s\n' "''${0##*/}" "$*" >> "$HOME/commands"
+    echo "''${0##*/}" "$@" >> "$HOME/commands"
+    if [[ -e $HOME/unavailable ]]; then exit 1; fi
+    case "$*" in
+      "-d intel_backlight max") echo 19393 ;;
+      "-d intel_backlight get") cat "$HOME/level" ;;
+    esac
   '';
 in
 pkgs.runCommand "sway-controls-test"
   {
     nativeBuildInputs = with pkgs; [
+      dimPanel
       (import ./virtual-seat.nix { inherit pkgs; })
       alacritty
       dbus
@@ -20,7 +29,8 @@ pkgs.runCommand "sway-controls-test"
   }
   ''
     mkdir -m 700 home runtime bin
-    for command in project-launcher clipboard-history screenshot lock-screen poweroff reboot; do
+    for command in project-launcher clipboard-history screenshot lock-screen poweroff reboot \
+      wpctl playerctl brightnessctl; do
       ln -s ${mock} "bin/$command"
     done
     # Keep all binding modes together, without running session startup commands.

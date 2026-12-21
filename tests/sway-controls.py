@@ -79,9 +79,65 @@ def check_shortcuts():
         wait_for(lambda: f"screenshot {action}" in commands.read_text())
         assert mode() == "default"
     assert commands.read_text().splitlines() == [
-        "project-launcher ", "clipboard-history pick", "screenshot panorama",
+        "project-launcher", "clipboard-history pick", "screenshot panorama",
         "screenshot region", "screenshot color",
     ]
+
+
+def check_hardware():
+    level = Path.home() / "level"
+    level.write_text("1200")
+    panel = "brightnessctl -d intel_backlight "
+    reads = [panel + "max", panel + "get"]
+    actions = {
+        115: "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+",
+        114: "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-",
+        113: "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+        248: "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
+        164: "playerctl play-pause",
+        201: "playerctl pause",
+        165: "playerctl previous",
+        163: "playerctl next",
+        166: "playerctl stop",
+        225: panel + "-q set +5%",
+    }
+    commands.write_text("")
+    expected = []
+    for code, command in actions.items():
+        key(code)
+        expected.append(command)
+        wait_for(lambda: commands.read_text().splitlines() == expected)
+    key(224)
+    expected.extend([*reads, panel + "-q --min-value=970 set 5%-"])
+    wait_for(lambda: commands.read_text().splitlines() == expected)
+
+    # Check completion synchronously when the dimmer should make no write.
+    for value in ("970", "300"):
+        level.write_text(value)
+        commands.write_text("")
+        subprocess.run(["dim-panel"], check=True)
+        assert commands.read_text().splitlines() == reads
+
+    # Failed lookups must not select a different target or issue a fallback write.
+    unavailable = Path.home() / "unavailable"
+    unavailable.touch()
+    commands.write_text("")
+    for code in (113, 248, 164):
+        key(code)
+        wait_for(lambda: actions[code] in commands.read_text())
+    assert subprocess.run(["dim-panel"]).returncode != 0
+    assert commands.read_text().splitlines() == [actions[113], actions[248], actions[164], reads[0]]
+    unavailable.unlink()
+
+    # Sway launches each command asynchronously, including the last volume repeat.
+    commands.write_text("")
+    for code in (248, 164, 115, 225):
+        key(code, action="d")
+        time.sleep(0.8)
+        key(code, action="u")
+    calls = commands.read_text().splitlines()
+    assert calls.count(actions[248]) == calls.count(actions[164]) == 1, calls
+    assert calls.count(actions[115]) > 1 and calls.count(actions[225]) > 1, calls
 
 
 def check_windows():
@@ -170,5 +226,6 @@ with ExitStack() as stack:
     seat = child("virtual-seat", text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     assert seat.stdout.readline() == "ready\n"
     check_shortcuts()
+    check_hardware()
     check_windows()
     check_workspaces()

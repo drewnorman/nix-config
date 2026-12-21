@@ -68,6 +68,20 @@ let
     text = builtins.readFile ../../scripts/lock-screen.sh;
   };
 
+  dimPanel = pkgs.writeShellApplication {
+    name = "dim-panel";
+    text = ''
+      # brightnessctl takes a raw minimum. Never brighten a lower AGS setting.
+      panel=(brightnessctl -d intel_backlight)
+      max=$("''${panel[@]}" max)
+      current=$("''${panel[@]}" get)
+      floor=$(((max + 19) / 20))
+      if ((current > floor)); then
+        "''${panel[@]}" -q --min-value="$floor" set 5%-
+      fi
+    '';
+  };
+
   toggleCapsEscape = pkgs.writeShellApplication {
     name = "toggle-caps-escape";
     runtimeInputs = with pkgs; [
@@ -80,7 +94,9 @@ let
 in
 {
   home.packages = with pkgs; [
+    dimPanel
     lockScreen
+    playerctl
     projectLauncher
     screenshot
     toggleCapsEscape
