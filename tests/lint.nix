@@ -40,7 +40,7 @@ pkgs.runCommand "workstation-lint"
     cd ${../.}
     deadnix --fail .
     statix check .
-    shellcheck home/drew/scripts/*.sh scripts/*.sh tests/*.sh tests/ags/*.sh .githooks/commit-msg
+    shellcheck modules/nixos/*.sh home/drew/scripts/*.sh scripts/*.sh tests/*.sh tests/ags/*.sh .githooks/commit-msg
     bash tests/update-system.sh
     python3 -B tests/persistence-audit.py
     python3 -B tests/workstation-doctor.py
