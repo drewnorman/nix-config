@@ -51,7 +51,12 @@ let
 
   lockScreen = pkgs.writeShellApplication {
     name = "lock-screen";
-    runtimeInputs = [ pkgs.swaylock-effects ];
+    runtimeInputs = with pkgs; [
+      coreutils
+      swaylock-effects
+      systemd
+      util-linux
+    ];
     runtimeEnv = {
       LOCK_RING = theme.lockRing;
       LOCK_KEY = theme.lockKey;

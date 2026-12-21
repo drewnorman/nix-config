@@ -14,6 +14,9 @@ set -eu
 echo "$@" >> "${0##*/}.log"
 case "${0##*/}" in
   notify-send) exit 1 ;;
+  systemctl) exit "${MANAGER_FAIL:-0}" ;;
+  swaylock)
+    if flock -n "$XDG_RUNTIME_DIR/drew-clipboard.lock" true; then exit 1; fi ;;
   bluetoothctl)
     if [[ $1 == connect && -v SLOW_CONNECT ]]; then
       echo "$$" >pending-connect
@@ -88,9 +91,18 @@ test ! -f "caps-escape-${SWAYSOCK##*/}"
 
 export LOCK_RING=0 LOCK_KEY=0 LOCK_INSIDE=0 LOCK_TEXT=0 LOCK_VER=0 LOCK_WRONG=0
 bash "$scripts/lock-screen.sh"
+test ! -e systemctl.log
+mkdir drew-clipboard
+bash "$scripts/lock-screen.sh"
 bash "$scripts/lock-screen.sh" --idle
 head -1 swaylock.log | grep -q -- '--grace 0 '
 tail -1 swaylock.log | grep -q -- '--grace 2 '
+test "$(grep -c '^--user stop drew-clipboard.service$' systemctl.log)" -eq 2
+touch drew-clipboard/history.sqlite
+MANAGER_FAIL=1 bash "$scripts/lock-screen.sh"
+test ! -e drew-clipboard/history.sqlite
+test "$(wc -l <swaylock.log)" -eq 4
+flock -n drew-clipboard.lock true
 bash "$scripts/gammastep-status.sh" | jq -e '.running and .temperature=="4400K" and .period=="Night" and .brightness=="0.80"'
 bash "$scripts/gammastep-toggle.sh"
 grep -q 'stop gammastep.service' systemctl.log
