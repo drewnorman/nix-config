@@ -1,0 +1,62 @@
+--- a/src/wl-paste.c
++++ b/src/wl-paste.c
+@@ -262,6 +262,20 @@
+         return;
+     }
+
++    /* The initial selection predates consent. Never request its bytes,
++     * even when an owner already exists when the watcher starts. */
++    if (options.watch && !offer_received) {
++        offer_received = 1;
++        if (offer != NULL) {
++            offer_destroy(offer);
++        }
++        int fd = open("/dev/null", O_RDONLY | O_CLOEXEC);
++        if (fd < 0 || !run_paste_command(fd, "ready")) {
++            exit(1);
++        }
++        return;
++    }
++
+     if (offer == NULL) {
+         if (!options.watch) {
+             bail("Nothing is copied");
+@@ -286,6 +300,38 @@
+
+     struct types types = classify_offer_types(offer);
+     const char *mime_type = mime_type_to_request(types);
++
++    /* Private history build only. Prefer images to HTML or alternate
++     * text, and reject sensitive offers before asking the owner for data. */
++    if (options.watch) {
++        /* The lock helper can revoke access even if the user manager
++         * is unavailable. Check before requesting any more bytes. */
++        if (access("history.sqlite", F_OK) != 0) {
++            exit(1);
++        }
++        const char *image = NULL, *text = NULL;
++        offer_for_each_mime_type(offer, type) {
++            if (!strcasecmp(type, x_kde_password_manager_hint) ||
++                !strcasecmp(type, "application/x-kde-passwordManagerHint") ||
++                !strcasecmp(type, "application/x-keepassxc")) {
++                offer_destroy(offer);
++                return;
++            }
++            if (!strcmp(type, "image/png") || (!image &&
++                (!strcmp(type, "image/jpeg") || !strcmp(type, "image/webp") ||
++                 !strcmp(type, "image/gif")))) {
++                image = type;
++            }
++            if (!strcasecmp(type, text_plain_utf8) || (!text &&
++                (!strcasecmp(type, text_plain) || !strcmp(type, "UTF8_STRING")))) {
++                text = type;
++            }
++        }
++        mime_type = image ? image : text;
++        if (mime_type != NULL) {
++            setenv("HISTORY_MIME", image ? image : text_plain_utf8, 1);
++        }
++    }
+
+     if (mime_type == NULL) {
+         if (options.watch) {
