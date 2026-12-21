@@ -37,6 +37,7 @@ let
       bash
       coreutils
       grim
+      hyprpicker
       libnotify
       satty
       slurp

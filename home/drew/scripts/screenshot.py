@@ -125,7 +125,24 @@ def copy(data, mime):
     )
 
 
+def pick_color():
+    # Hyprpicker writes diagnostics to stdout too. Only publish an exact CSS
+    # color after a successful selection, without its trailing newline.
+    result = subprocess.run(
+        ["hyprpicker", "--no-fancy", "--lowercase-hex"], stdout=subprocess.PIPE
+    )
+    if result.returncode == 2:  # Escape
+        return
+    result.check_returncode()
+    color = result.stdout.strip()
+    if not re.fullmatch(rb"#[0-9a-f]{6}", color):
+        raise ValueError("Invalid color")
+    copy(color, "text/plain;charset=utf-8")
+
+
 def main(action):
+    if action == "color":
+        return pick_color()
     if action not in ("panorama", "region", "copy", "annotate", "output"):
         raise ValueError("Unknown screenshot action")
     data = capture(action)
@@ -143,9 +160,10 @@ def main(action):
 if __name__ == "__main__":
     os.umask(0o077)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+    action = sys.argv[1] if len(sys.argv) == 2 else ""
     try:
-        action, = sys.argv[1:]
         main(action)
     except (OSError, ValueError, KeyError, SyntaxError, subprocess.CalledProcessError):
-        subprocess.run(["notify-send", "Screenshot", "Screenshot failed."])
+        message = "Color selection failed." if action == "color" else "Screenshot failed."
+        subprocess.run(["notify-send", "Screenshot", message])
         sys.exit(1)

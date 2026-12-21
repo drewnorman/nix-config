@@ -43,6 +43,7 @@ bindsym --no-repeat Shift+Print exec screenshot annotate
 bindsym --no-repeat $mod+Print exec screenshot output
 bindsym --no-repeat $mod+Shift+p+a exec screenshot panorama
 bindsym --no-repeat $mod+Shift+p+r exec screenshot region
+bindsym --no-repeat $mod+Shift+p+c exec screenshot color
 
 # Keyboard and audio
 bindsym $mod+Shift+k+s exec toggle-caps-escape

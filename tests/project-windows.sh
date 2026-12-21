@@ -39,7 +39,7 @@ picker() {
 attached() {
   [[ $(tmux list-clients -F '#{session_name}' | grep -c "^project-$1-") == 1 ]]
 }
-for key in a r; do
+for key in a r c; do
   wtype -M alt -M shift -P p -k "$key" -p p -m shift -m alt
   until_true test -e "chord-$key"
 done

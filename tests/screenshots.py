@@ -200,4 +200,20 @@ with ExitStack() as stack:
             result = image(annotated.read_bytes())
             assert result.size == (800, 500) and result.getpixel((10, 10)) == red
             assert len(result.getcolors(800 * 500)) > 1
+    before = set(pictures.iterdir())
+    previous = clipboard()
+    for cancel in (True, False):
+        cursor("set 2500 500")
+        picker = child("screenshot", "color")
+        # Wait for the picker lens on the second synthetic output.
+        wait_for(lambda: len(image(run("grim", "-g", "2350,350 300x300", "-"))
+                             .getcolors(90000)) > 1)
+        if cancel:
+            event("k 1 0")
+        else:
+            cursor("press button1", "release button1")
+        assert picker.wait(timeout=4) == 0
+        assert clipboard() == (previous if cancel else b"#33bb44")
+        assert set(pictures.iterdir()) == before
+    assert b"text/plain" in run("wl-paste", "--list-types")
     run("wl-copy", "--clear")
