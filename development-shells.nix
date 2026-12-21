@@ -9,7 +9,8 @@
       php
       phpPackages.composer
       phpPackages.php-cs-fixer
-      wp-cli
+      # WP-CLI 2.12.0 bundles React Promise code that pollutes JSON output on PHP 8.5.
+      (wp-cli.override { php = php84; })
     ];
   };
 

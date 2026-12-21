@@ -18,6 +18,9 @@ replace `fish` with the command and its arguments.
 | `electronics` | ngspice and Icarus Verilog |
 | `native` | C/C++ compiler, Make, CMake, Ninja, pkg-config, GDB |
 
+In the WordPress shell, `wp` runs on PHP 8.4 to keep WP-CLI 2.12.0's JSON
+output clean. The standalone `php` command still uses the default PHP 8.5.
+
 The named shells leave Git hooks and project dependencies alone. Use the
 default shell only in this Nix repository because it installs its commit hook.
 

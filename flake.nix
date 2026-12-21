@@ -95,6 +95,10 @@
         formatting = treefmt.config.build.check inputs.self;
         lint = import ./tests/lint.nix { inherit pkgs drew; };
         neovim = import ./tests/neovim.nix { inherit pkgs drew; };
+        wordpress-shell = import ./tests/wordpress-shell.nix {
+          inherit pkgs;
+          inherit (inputs.self.devShells.${system}) wordpress;
+        };
         btrfs-rollback = import ./tests/btrfs-rollback.nix { inherit pkgs impermanence; };
         mako-themes = import ./tests/mako-themes.nix { inherit pkgs; };
         desktop-themes = import ./tests/desktop-themes.nix { inherit pkgs; };
