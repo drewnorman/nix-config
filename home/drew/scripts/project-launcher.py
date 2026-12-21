@@ -1,10 +1,14 @@
 """Select worktrees under ~/code without evaluating project configuration."""
 
+import fcntl
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import sys
+import time
 
 
 def repositories(code):
@@ -132,3 +136,95 @@ def open_session(path, key):
             args += ["fish", "-i", "-C", "direnv export fish | source; exec nvim ."]
         tmux(*args)
     return sid
+
+
+def terminals():
+    def walk(node):
+        if node.get("app_id") == "Alacritty":
+            yield node["pid"], (node["id"], node["focused"])
+        for child in node["nodes"] + node["floating_nodes"]:
+            yield from walk(child)
+
+    tree = subprocess.check_output(["swaymsg", "-rt", "get_tree"], timeout=3)
+    return dict(walk(json.loads(tree)))
+
+
+def project_windows():
+    # A title, app_id or initial session may be stale after switch-client.
+    # Match the current tmux client's process ancestry to a Wayland window.
+    windows = terminals()
+    clients = tmux("list-clients", "-F", "#{client_pid} #{session_id}")
+    for row in clients.decode().splitlines():
+        pid, sid = row.split()
+        pid = int(pid)
+        while pid > 1:
+            if pid in windows:
+                yield sid, *windows[pid]
+                break
+            try:
+                pid = int(Path(f"/proc/{pid}/stat").read_bytes().rsplit(b") ", 1)[1].split()[1])
+            except OSError:
+                break
+
+
+def show_session(sid):
+    for session, window, _ in project_windows():
+        if session == sid:
+            subprocess.run(["swaymsg", "-q", f"[con_id={window}] focus"], check=True, timeout=3)
+            return
+
+    terminal = subprocess.Popen(
+        ["alacritty", "-e", "tmux", "attach-session", "-t", sid],
+        start_new_session=True, stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    # Hold the launcher lock until another invocation can see this client.
+    for _ in range(60):
+        if terminal.poll() is not None:
+            raise RuntimeError("Could not attach project terminal")
+        if any(session == sid for session, _, _ in project_windows()):
+            return
+        time.sleep(0.05)
+    raise RuntimeError("Project terminal did not appear")
+
+
+def pick(focused):
+    code = Path.home() / "code"
+    sessions = managed_sessions()
+    selection = choose(code, ranked(code, sessions, focused), sessions, focused)
+    if selection is None:
+        return
+    path, key = selection
+    if path not in repositories(code):
+        raise RuntimeError("Project is no longer available")
+    show_session(open_session(path, key))
+
+
+def launch():
+    with (Path(os.environ["XDG_RUNTIME_DIR"]) / "project-launcher.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        # Capture focus before mapping the floating picker.
+        names = {sid: name for name, (sid, _) in managed_sessions().items()}
+        focused = ""
+        if names:
+            focused = next((names[s] for s, _, active in project_windows() if active and s in names), "")
+        subprocess.run([
+            "alacritty", "--class", "drew-project-picker", "-T", "Projects",
+            "--option", "window.opacity=1.0",
+            "-e", sys.executable, "-I", __file__, "--pick", focused,
+        ], check=True)
+
+
+if __name__ == "__main__":
+    try:
+        if sys.argv[1:2] == ["--pick"]:
+            pick(sys.argv[2])
+        else:
+            launch()
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+        message = str(error) if isinstance(error, RuntimeError) else "Could not open project"
+        subprocess.run(["notify-send", "Project launcher", message])
+        sys.exit(1)

@@ -29,6 +29,8 @@ input * accel_profile flat
 bindsym $mod+Return exec $term
 bindsym $mod+Shift+q kill
 bindsym $mod+d exec $menu
+bindsym --no-repeat $mod+p exec project-launcher
+for_window [app_id="^drew-project-picker$"] floating enable, resize set 760 420, move position center
 floating_modifier $mod normal
 bindsym $mod+Shift+c+r reload
 bindsym $mod+Shift+s+l exec lock-screen

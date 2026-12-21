@@ -94,7 +94,7 @@
       checks.${system} = {
         formatting = treefmt.config.build.check inputs.self;
         lint = import ./tests/lint.nix { inherit pkgs drew; };
-        project-launcher = import ./tests/project-launcher.nix { inherit pkgs; };
+        project-launcher = import ./tests/project-launcher.nix { inherit pkgs drew; };
         neovim = import ./tests/neovim.nix { inherit pkgs drew; };
         wordpress-shell = import ./tests/wordpress-shell.nix {
           inherit pkgs;
