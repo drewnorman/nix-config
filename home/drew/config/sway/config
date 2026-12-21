@@ -38,8 +38,12 @@ bindsym $mod+Shift+s+x exec poweroff
 bindsym $mod+Shift+s+r exec reboot
 
 # Screenshots
-bindsym $mod+Shift+p+a exec grim ~/pictures/$(date +%Y-%m-%d_%H-%M-%S).png
-bindsym $mod+Shift+p+r exec grim -g "$(slurp)" ~/pictures/$(date +%Y-%m-%d_%H-%M-%S).png
+bindsym --no-repeat Print exec screenshot copy
+bindsym --no-repeat Shift+Print exec screenshot annotate
+bindsym --no-repeat $mod+Print exec screenshot output
+bindsym --no-repeat $mod+Shift+p+a exec screenshot panorama
+bindsym --no-repeat $mod+Shift+p+r exec screenshot region
+bindsym --no-repeat $mod+Shift+p+c exec screenshot color
 
 # Keyboard and audio
 bindsym $mod+Shift+k+s exec toggle-caps-escape
