@@ -14,6 +14,15 @@ if [[ $1 != inner ]]; then
   session="$root/ags/widgets/Session.tsx"
   sed -i 's/run(command)$/throw Error("Unexpected session power action")/' "$session"
   grep -q 'Unexpected session power action' "$session"
+  # Route profile helpers to this fixture only. No real clipboard or lock commands.
+  sed -i '/^export const command =/c\export const command = (name: string) => [GLib.get_home_dir() + "/bin/" + name]' "$root/ags/lib/commands.ts"
+  grep -Fq 'GLib.get_home_dir() + "/bin/"' "$root/ags/lib/commands.ts"
+  mkdir "$root/bin"
+  printf '#!%s\n' "$BASH" >"$root/bin/clipboard-history"
+  cat >>"$root/bin/clipboard-history" <<'MOCK'
+echo "$1" >> "$HOME/history-actions"
+MOCK
+  chmod +x "$root/bin/clipboard-history"
   # Use a distinct config name so the host's Pulse drop-ins cannot load too.
   mkdir -p "$root/config/pipewire/isolated.conf.d"
   cp "$PULSE_CONFIG" "$root/config/pipewire/isolated.conf"
@@ -94,7 +103,7 @@ includes() {
 open() { matches ok open "$1"; }
 triple='bar-HEADLESS-1 bar-HEADLESS-2 bar-HEADLESS-3'
 until_true matches "$triple" list
-until_true matches 36 count
+until_true matches 39 count
 swaymsg -q 'focus output HEADLESS-1; workspace number 7'
 until_true matches 7 focus
 gtk4-demo >client.log 2>&1 &
@@ -127,13 +136,13 @@ open clock
 until_true includes bar-popup-HEADLESS-1-clock list
 swaymsg -q output HEADLESS-1 disable
 until_true matches 'bar-HEADLESS-2 bar-HEADLESS-3' list
-until_true matches 24 count
+until_true matches 26 count
 swaymsg -q output HEADLESS-2 disable
 until_true matches 'bar-HEADLESS-3' list
-until_true matches 12 count
+until_true matches 13 count
 swaymsg -q 'output HEADLESS-1 enable; output HEADLESS-2 enable'
 until_true matches "$triple" list
-until_true matches 36 count
+until_true matches 39 count
 # The two controls must track independent defaults on every bar.
 open microphone
 until_true matches disabled slider microphone
@@ -261,6 +270,44 @@ matches "󰍃,󰍃,󰍃" icons session
 matches ok awake on
 until_true includes 'Disable keep awake' labels session
 matches "󰍃,󰍃,󰍃" icons session
+if includes 'clipboard' labels session; then exit 1; fi
+matches '󱘛,󱘛,󱘛' icons clipboard
+matches 'Clipboard history · Off' tip clipboard
+width=$(request clipboard-width)
+[[ $width =~ ^[1-9][0-9]*$ ]]
+foreground=$(request icon-color session)
+[[ $foreground != missing ]]
+matches "$foreground" icon-color clipboard
+open clipboard
+until_true includes 'Start clipboard history' labels clipboard
+matches hidden choice 'Open history · Alt+V'
+matches hidden choice 'Clear history and keep recording'
+matches ok choice 'Start clipboard history'
+until_true grep -qx start history-actions
+matches ok history on
+until_true matches 'Clipboard history · On' tip clipboard
+matches '󰅌,󰅌,󰅌' icons clipboard
+matches "$width" clipboard-width
+matches "$foreground" icon-color clipboard
+echo "Clipboard icons share width $width and foreground $foreground"
+matches "󰍃,󰍃,󰍃" icons session
+matches ok choice 'Clear history and keep recording'
+until_true grep -qx clear history-actions
+matches ok choice 'Open history · Alt+V'
+until_true matches "$triple" list
+until_true grep -qx pick history-actions
+open clipboard
+until_true matches ok choice 'Stop and erase clipboard history'
+until_true grep -qx stop history-actions
+[[ $(<history-actions) == $'start\nclear\npick\nstop' ]]
+matches ok history off
+until_true matches 'Clipboard history · Off' tip clipboard
+matches '󱘛,󱘛,󱘛' icons clipboard
+matches "$width" clipboard-width
+matches "$foreground" icon-color clipboard
+matches "󰍃,󰍃,󰍃" icons session
+open session
+until_true includes 'Disable keep awake' labels session
 matches ok awake off
 until_true includes 'Enable keep awake' labels session
 matches "󰍃,󰍃,󰍃" icons session
@@ -268,11 +315,11 @@ open session
 until_true matches "$triple" list
 for batch in {1..6}; do
   for _ in {1..5}; do
-    for panel in performance speaker microphone network clock; do open "$panel"; done
+    for panel in performance speaker microphone network clipboard clock; do open "$panel"; done
     open clock
   done
   until_true matches "$triple" list
-  until_true matches 36 count
+  until_true matches 39 count
   pss=$(request pss)
   [[ $pss =~ ^[0-9]+$ ]]
   echo "After $((batch * 5)) cycles, AGS PSS is $pss KiB"

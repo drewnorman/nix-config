@@ -33,3 +33,31 @@ import and operating procedure.
 
 See [Development environments](./docs/development.md) for project shells and
 Neovim recovery.
+
+## Clipboard history
+
+History starts off. Click the clipboard icon just left of Session and choose
+**Start clipboard history** to keep new copies of plain text and images.
+The clipboard icon has a slash when history is off. The slash disappears
+on every display while history is on.
+Choose **Open history** or press **Alt+V** to search. Enter copies the selected
+original back to the clipboard, and Escape cancels. Opening the picker never
+starts history or imports the previous clipboard.
+
+**Copied passwords, client data and screenshots can appear in history.**
+Applications do not always mark secrets. The watcher skips offers with the
+KDE password-manager hint, including `wl-copy --sensitive`. Stop history before
+copying anything sensitive. The primary selection and Whonix guest clipboards
+are outside this workflow.
+
+- **Clear history** erases the list and continues collecting new copies.
+- **Stop and erase** removes the list and turns history off. Manual lock, idle
+  lock, pre-sleep lock and Sway logout do the same. Unlock leaves history off.
+- These actions leave the current clipboard alone. A copied secret can still
+  be pasted while its owner is serving it.
+
+The user service owns a private directory under `$XDG_RUNTIME_DIR`. It keeps
+up to 100 distinct entries and 64 MiB of content and previews. It skips items
+over 16 MiB and images over 32 megapixels. The picker searches the first 512
+characters of UTF-8 text and the format and dimensions of PNG, JPEG, GIF and
+WebP images. Previews use the first frame. Wofi's normal cache is disabled.

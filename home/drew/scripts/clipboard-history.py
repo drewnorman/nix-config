@@ -161,7 +161,7 @@ def select():
 
 def pick():
     if not DB.exists():
-        notify("History is off. Start it in the Session menu.")
+        notify("History is off. Use the clipboard icon in the bar to start it.")
         return
     # Requisite never pulls in the recorder. A fixed unit name prevents two
     # open pickers. The service can kill the entire UI, including its previews.

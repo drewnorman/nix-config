@@ -6,6 +6,8 @@ import Gtk from "gi://Gtk?version=4.0"
 
 let online = true
 let awake = false
+let recording = false
+const historyUnit = "drew-clipboard.service"
 const bus = Gio.DBus.session
 const network = "org.freedesktop.network1"
 const systemd = "org.freedesktop.systemd1"
@@ -40,8 +42,10 @@ serve(
   {
     Subscribe() {},
     Unsubscribe() {},
-    ListUnitsByPatterns() {
-      return awake ? [[unit, "test", "loaded", "active", "running", "", "/", 0, "", "/"]] : []
+    ListUnitsByPatterns(_, patterns) {
+      return [unit, historyUnit]
+        .filter((id) => patterns.includes(id) && (id === unit ? awake : recording))
+        .map((id) => [id, "test", "loaded", "active", "running", "", "/", 0, "", "/"])
     },
   },
 )
@@ -134,6 +138,14 @@ export function requestHandler([cmd, name, value], reply) {
         .map((w) => w.get_tooltip_text())
       return reply(tips.length === 3 && new Set(tips).size === 1 ? tips[0] || "-" : "-")
     }
+    case "clipboard-width": {
+      const clip = children(bar).find((w) => w.has_css_class("clipboard"))
+      if (!clip?.get_next_sibling()?.has_css_class("session")) return reply("misplaced")
+      if (clip.get_child().get_layout().get_unknown_glyphs_count()) return reply("missing glyph")
+      return reply(String(clip.get_width()))
+    }
+    case "icon-color":
+      return reply(button?.get_child().get_color().to_string() ?? "missing")
     case "icons":
       return reply(
         windows
@@ -168,6 +180,8 @@ export function requestHandler([cmd, name, value], reply) {
       const panel = windows.find((w) => w.visible && w.name.startsWith("bar-popup-"))
       const choice = children(panel).find((w) => w.get_label?.() === name)
       if (!choice) return reply("missing")
+      if (!choice.get_parent().get_visible()) return reply("hidden")
+      if (!choice.get_parent().is_sensitive()) return reply("disabled")
       choice.get_parent().emit("clicked")
       return reply("ok")
     }
@@ -186,6 +200,16 @@ export function requestHandler([cmd, name, value], reply) {
         "org.freedesktop.DBus.Properties",
         "PropertiesChanged",
         new GLib.Variant("(sa{sv}as)", [network + ".Manager", {}, []]),
+      )
+      return reply("ok")
+    case "history":
+      recording = name === "on"
+      bus.emit_signal(
+        null,
+        "/org/freedesktop/systemd1/unit/drew_2dclipboard_2eservice",
+        "org.freedesktop.DBus.Properties",
+        "PropertiesChanged",
+        new GLib.Variant("(sa{sv}as)", [systemd + ".Unit", {}, []]),
       )
       return reply("ok")
     case "awake":

@@ -21,6 +21,7 @@ import { TailscaleButton, TailscaleContent } from "./widgets/Tailscale"
 import { PowerButton, PowerContent } from "./widgets/Power"
 import { DisplayButton, DisplayContent } from "./widgets/Display"
 import { PerformanceButton, PerformanceContent } from "./widgets/Performance"
+import { ClipboardButton, ClipboardContent } from "./widgets/Clipboard"
 import { SessionButton, SessionContent } from "./widgets/Session"
 
 const monitorName = (monitor: Gdk.Monitor) => {
@@ -44,6 +45,7 @@ const panels = {
   power: PowerContent,
   display: DisplayContent,
   performance: PerformanceContent,
+  clipboard: ClipboardContent,
   session: SessionContent,
 } satisfies Record<Exclude<PopupName, "">, () => JSX.Element>
 export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
@@ -136,6 +138,7 @@ export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
             <MicrophoneButton popup={popup} setPopup={setActivePopup} />
             <DisplayButton popup={popup} setPopup={setActivePopup} />
             <PerformanceButton popup={popup} setPopup={setActivePopup} />
+            <ClipboardButton popup={popup} setPopup={setActivePopup} />
             <SessionButton popup={popup} setPopup={setActivePopup} />
             <PowerButton popup={popup} setPopup={setActivePopup} />
           </box>
