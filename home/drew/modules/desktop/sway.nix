@@ -1,6 +1,35 @@
-{ pkgs, theme, ... }:
+{
+  lib,
+  pkgs,
+  theme,
+  ...
+}:
 
 let
+  projectLauncher = pkgs.writeShellApplication {
+    name = "project-launcher";
+    text = ''
+      # Keep the normal profile (including the wrapped Neovim) first in
+      # new tmux servers and Fish shells.
+      export PATH="$PATH:${
+        lib.makeBinPath (
+          with pkgs;
+          [
+            alacritty
+            direnv
+            fish
+            fzf
+            libnotify
+            sway
+            tmux
+            zoxide
+          ]
+        )
+      }"
+      exec ${pkgs.python3}/bin/python3 -I ${../../scripts/project-launcher.py}
+    '';
+  };
+
   lockScreen = pkgs.writeShellApplication {
     name = "lock-screen";
     runtimeInputs = [ pkgs.swaylock-effects ];
@@ -28,6 +57,7 @@ in
 {
   home.packages = with pkgs; [
     lockScreen
+    projectLauncher
     toggleCapsEscape
   ];
   xdg.configFile = {
