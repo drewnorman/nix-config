@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { workspaceSlots, workspaceKey, swayEvent } from "../../home/drew/config/ags/lib/workspaces"
+import { terminalModes } from "../../home/drew/config/ags/lib/terminals"
 import { linkStatus, wifiStatus, activeStation } from "../../home/drew/config/ags/lib/network"
 import { parseStatus, parseTailscaleStatus } from "../../home/drew/config/ags/lib/status"
 import {
@@ -34,6 +35,27 @@ for (const change of ["urgent", "move", "new", "close", "floating"])
   assert.equal(swayEvent(JSON.stringify({ change, container: {} }))?.refresh, true)
 assert.equal(swayEvent('{"change":"focus","current":{}}')?.refresh, true)
 assert.equal(swayEvent("bad"), undefined)
+const terminal = (pid: number) => ({ type: "con", app_id: "Alacritty", pid })
+for (const change of ["floating", "fullscreen_mode", "move", "new", "close"])
+  assert.ok(swayEvent(JSON.stringify({ change, container: terminal(1) }))?.terminals)
+assert.equal(swayEvent(JSON.stringify({ change: "title", container: terminal(1) }))?.terminals, false)
+assert.deepEqual(
+  terminalModes({
+    type: "workspace",
+    fullscreen_mode: 1,
+    nodes: [terminal(1), { type: "con", fullscreen_mode: 1, nodes: [terminal(2)] }, terminal(3)],
+    floating_nodes: [
+      { nodes: [terminal(4)] },
+      { app_id: "drew-project-picker", pid: 5 },
+      { app_id: "other-class", pid: 3 },
+    ],
+  }),
+  new Map([
+    [1, false],
+    [2, true],
+    [4, true],
+  ]),
+)
 
 const virtual = { Name: "veth0", Kind: "veth", Type: "ether", OperationalState: "routable" }
 const wifi = { Name: "wlan0", Type: "wlan", OperationalState: "routable" }

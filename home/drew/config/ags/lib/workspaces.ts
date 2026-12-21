@@ -29,8 +29,13 @@ export function swayEvent(raw: string) {
   const output = e.change === "unspecified"
   const workspace = "current" in e
   const window = "container" in e
+  const terminals =
+    record(e.container) &&
+    (e.container.app_id === "Alacritty" || !e.container.app_id) &&
+    ["new", "close", "move", "floating", "fullscreen_mode"].includes(e.change)
   return {
     output,
+    terminals,
     close: window || workspace,
     refresh:
       output || workspace || (window && ["new", "close", "move", "urgent", "floating"].includes(e.change)),

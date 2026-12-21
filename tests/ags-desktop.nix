@@ -6,14 +6,28 @@
 let
   inherit (drew.programs) ags;
   cli = ags.package.override { inherit (ags) extraPackages; };
-  style =
+  check =
     variant:
-    pkgs.writeText "ags-${variant}.scss" (import ../home/drew/themes.nix { inherit variant; }).agsStyle;
+    let
+      theme = import ../home/drew/themes.nix { inherit variant; };
+      style = pkgs.writeText "ags-${variant}.scss" theme.agsStyle;
+      config = (pkgs.formats.toml { }).generate "alacritty.toml" {
+        colors = theme.alacrittyColors;
+        window = drew.programs.alacritty.settings.window // {
+          opacity = theme.alacrittyOpacity;
+        };
+      };
+    in
+    ''
+      echo "Checking ${variant}"
+      bash ${./ags}/desktop.sh ${style} ${config} ${builtins.toJSON theme.alacrittyOpacity}
+    '';
 in
 pkgs.writeShellApplication {
   name = "check-desktop";
   runtimeInputs = with pkgs; [
     cli
+    alacritty
     bash
     coreutils
     dbus
@@ -22,6 +36,8 @@ pkgs.writeShellApplication {
     gnused
     gawk
     gtk4.dev
+    grim
+    python3
     procps
     sway-unwrapped
     pipewire
@@ -34,9 +50,7 @@ pkgs.writeShellApplication {
     export PULSE_CONFIG=${pkgs.pipewire}/share/pipewire/pipewire-pulse.conf
     export OBS_CONFIG=${pipewireConfig}/pipewire-pulse.conf.d/90-obs-bus.conf
     export SWAY_BIN=${pkgs.sway-unwrapped}/bin/sway
-    for style in ${style "light"} ${style "dark"}; do
-      echo "Checking $style"
-      bash ${./ags}/desktop.sh "$style"
-    done
+    ${check "light"}
+    ${check "dark"}
   '';
 }

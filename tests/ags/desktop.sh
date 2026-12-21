@@ -7,6 +7,8 @@ if [[ $1 != inner ]]; then
   cp -rL "$AGS_CONFIG" "$root/ags"
   chmod -R u+w "$root/ags"
   cp "$1" "$root/ags/style.scss"
+  cp "$2" "$root/alacritty.toml"
+  echo "export const tiledOpacity = $3" >"$root/ags/terminal-theme.ts"
   cp "$dir/fixture.ts" "$root/ags/"
   sed -i '1iimport { requestHandler } from "./fixture"
     /^app.start({/a\  requestHandler,' "$root/ags/app.tsx"
@@ -18,6 +20,7 @@ if [[ $1 != inner ]]; then
   sed -i '/^export const command =/c\export const command = (name: string) => [GLib.get_home_dir() + "/bin/" + name]' "$root/ags/lib/commands.ts"
   grep -Fq 'GLib.get_home_dir() + "/bin/"' "$root/ags/lib/commands.ts"
   mkdir "$root/bin"
+  ln -s "$(command -v alacritty)" "$root/bin/alacritty"
   printf '#!%s\n' "$BASH" >"$root/bin/clipboard-history"
   cat >>"$root/bin/clipboard-history" <<'MOCK'
 echo "$1" >> "$HOME/history-actions"
@@ -63,7 +66,7 @@ s=$!
 pids+=("$s")
 export SWAYSOCK="$HOME/sway-ipc.$UID.$s.sock"
 until_true test -S "$SWAYSOCK"
-WAYLAND_DISPLAY=$(find "$HOME" -maxdepth 1 -type s -name 'wayland-*' -print -quit)
+WAYLAND_DISPLAY=$(find "$HOME" -maxdepth 1 -type s -name 'wayland-*' -printf '%f' -quit)
 export WAYLAND_DISPLAY
 test -S "$WAYLAND_DISPLAY"
 pipewire >pw.log 2>&1 &
@@ -88,6 +91,14 @@ select_device() {
   [[ $id =~ ^[0-9]+$ ]] && wpctl set-default "$id"
 }
 until_true select_device Speakers
+# Reproduce activation while an existing, transparent terminal is floating.
+swaymsg -q 'focus output HEADLESS-1; workspace number 7'
+LIBGL_ALWAYS_SOFTWARE=1 alacritty --config-file "$HOME/alacritty.toml" -e sleep 60 >terminal.log 2>&1 &
+terminal=$!
+pids+=("$terminal")
+terminal_ready() { swaymsg -rt get_tree | jq -e "any(.. | objects; .pid == $terminal)" >/dev/null; }
+until_true terminal_ready
+swaymsg -q "[pid=$terminal] floating enable"
 ags run "$HOME/ags/app.tsx" >ags.log 2>&1 &
 ags_pid=$!
 pids+=("$ags_pid")
@@ -104,8 +115,11 @@ open() { matches ok open "$1"; }
 triple='bar-HEADLESS-1 bar-HEADLESS-2 bar-HEADLESS-3'
 until_true matches "$triple" list
 until_true matches 39 count
-swaymsg -q 'focus output HEADLESS-1; workspace number 7'
 until_true matches 7 focus
+timeout 20 python3 -B "$dir/terminals.py"
+kill "$terminal"
+wait "$terminal" || true
+unset 'pids[-2]'
 gtk4-demo >client.log 2>&1 &
 client=$!
 pids+=("$client")
