@@ -25,6 +25,8 @@ pkgs.runCommand "workstation-lint"
       shellcheck
       jq
       gawk
+      gitMinimal
+      util-linux
       python3
       typescript
       nodejs
@@ -39,6 +41,7 @@ pkgs.runCommand "workstation-lint"
     deadnix --fail .
     statix check .
     shellcheck home/drew/scripts/*.sh scripts/*.sh tests/*.sh tests/ags/*.sh .githooks/commit-msg
+    bash tests/update-system.sh
     bash tests/desktop-helpers.sh
     tsc --noCheck --module commonjs --target es2023 --esModuleInterop --rootDir . --outDir "$TMPDIR/logic" tests/ags/logic.ts
     node "$TMPDIR/logic/tests/ags/logic.js"
