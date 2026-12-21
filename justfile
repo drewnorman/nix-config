@@ -43,3 +43,7 @@ baseline seconds="30":
 # Compare the checkout's declarations with live mounts and application paths.
 persistence-audit:
     python3 -B scripts/persistence-audit.py
+
+# Inspect the running workstation without starting services or containers.
+doctor:
+    python3 -B scripts/workstation-doctor.py
