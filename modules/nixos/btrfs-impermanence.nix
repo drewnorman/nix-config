@@ -84,15 +84,24 @@
     ];
   };
 
+  services.btrfs.autoScrub = {
+    enable = true;
+    interval = "monthly";
+    # A scrub covers every subvolume on /dev/vg/nixos.
+    fileSystems = [ "/" ];
+  };
+
   environment.persistence."/persist" = {
     hideMounts = true;
     directories = [
       "/var/cache/tuigreet"
       "/var/lib/bluetooth"
+      "/var/lib/btrfs" # Scrub progress and results
       "/var/lib/containers"
       "/var/lib/fprint"
       "/var/lib/iwd"
       "/var/lib/nixos"
+      "/var/lib/systemd/timers" # Last run times for Persistent=true timers
       "/var/lib/tailscale"
       "/var/log"
     ];

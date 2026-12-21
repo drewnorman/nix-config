@@ -30,27 +30,20 @@ lint:
 test-build:
     nix build .#nixosConfigurations.x1c-g9.config.system.build.toplevel --no-link
 
-update-codex-desktop:
-    #!/usr/bin/env bash
-    set -euo pipefail
+# Update selected root inputs (default nixpkgs), check and compare without switching.
+[positional-arguments]
+update-system *inputs:
+    ./scripts/update-system.sh "$@"
 
-    lock_backup="$(mktemp)"
-    cp flake.lock "$lock_backup"
-
-    restore_lock() {
-        trap - ERR INT TERM
-        cp "$lock_backup" flake.lock
-        rm -f "$lock_backup"
-    }
-    trap 'status=$?; restore_lock; exit "$status"' ERR
-    trap 'restore_lock; exit 130' INT
-    trap 'restore_lock; exit 143' TERM
-
-    nix flake update codex-desktop-linux
-    just test-build
-
-    trap - ERR INT TERM
-    rm -f "$lock_backup"
+update-codex-desktop: (update-system "codex-desktop-linux")
 
 baseline seconds="30":
     ./scripts/workstation-baseline.sh {{quote(seconds)}}
+
+# Compare the checkout's declarations with live mounts and application paths.
+persistence-audit:
+    python3 -B scripts/persistence-audit.py
+
+# Inspect the running workstation without starting services or containers.
+doctor:
+    python3 -B scripts/workstation-doctor.py

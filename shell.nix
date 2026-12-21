@@ -16,6 +16,7 @@ pkgs.mkShell {
     prettier
     shfmt
     shellcheck
+    python3
     typescript
     just
   ];
