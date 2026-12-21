@@ -1,56 +1,37 @@
 { pkgs, ... }:
 
-{
-  boot.initrd.supportedFilesystems = [ "btrfs" ];
-  boot.initrd.systemd.storePaths = with pkgs; [
+let
+  tools = with pkgs; [
     btrfs-progs
     coreutils
-    gawk
     gnused
     util-linux
   ];
+in
+{
+  boot.initrd.supportedFilesystems = [ "btrfs" ];
+  boot.initrd.systemd.storePaths = tools;
 
   boot.initrd.systemd.services.rollback-btrfs-root = {
     description = "Rollback BTRFS root subvolume to blank snapshot";
-    wantedBy = [ "initrd.target" ];
+    requiredBy = [ "sysroot.mount" ];
     requires = [ "dev-vg-nixos.device" ];
     after = [ "dev-vg-nixos.device" ];
     before = [ "sysroot.mount" ];
-    unitConfig.DefaultDependencies = false;
-    serviceConfig.Type = "oneshot";
+    unitConfig = {
+      DefaultDependencies = false;
+      AssertPathIsMountPoint = "!/sysroot";
+    };
+    # The switch-root transaction pulls in sysroot.mount again. Never
+    # exchange an already mounted root during initrd teardown.
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
     script = ''
-      set -euo pipefail
-
-      mkdir -p /mnt
-      trap '${pkgs.util-linux}/bin/umount /mnt 2>/dev/null || true' EXIT
-
-      ${pkgs.util-linux}/bin/mount -o subvol=/ /dev/vg/nixos /mnt
-
-      if ! ${pkgs.btrfs-progs}/bin/btrfs subvolume show /mnt/root-blank >/dev/null 2>&1 \
-        && ${pkgs.btrfs-progs}/bin/btrfs subvolume show /mnt/root/root-blank >/dev/null 2>&1; then
-        echo "Found root-blank nested under root; moving it to the BTRFS top level" >&2
-        ${pkgs.btrfs-progs}/bin/btrfs subvolume snapshot -r /mnt/root/root-blank /mnt/root-blank
-      fi
-
-      if ! ${pkgs.btrfs-progs}/bin/btrfs subvolume show /mnt/root-blank >/dev/null 2>&1; then
-        echo "Missing BTRFS blank snapshot: root-blank" >&2
-        exit 1
-      fi
-
-      if [ -e /mnt/root ]; then
-        ${pkgs.btrfs-progs}/bin/btrfs subvolume list -o /mnt/root \
-          | ${pkgs.coreutils}/bin/cut -f9- -d' ' \
-          | ${pkgs.gawk}/bin/awk '{ path = $0; depth = gsub("/", "/", path); print depth, length($0), $0 }' \
-          | ${pkgs.coreutils}/bin/sort -rn -k1,1 -k2,2 \
-          | ${pkgs.coreutils}/bin/cut -d' ' -f3- \
-          | while read -r subvolume; do
-            ${pkgs.btrfs-progs}/bin/btrfs subvolume delete "/mnt/$subvolume"
-          done
-        ${pkgs.btrfs-progs}/bin/btrfs subvolume delete /mnt/root
-      fi
-
-      ${pkgs.btrfs-progs}/bin/btrfs subvolume snapshot /mnt/root-blank /mnt/root
-    '';
+      export PATH=${pkgs.lib.makeBinPath tools}
+    ''
+    + builtins.readFile ./rollback-btrfs-root.sh;
   };
 
   fileSystems."/" = {

@@ -31,18 +31,54 @@ btrfs subvolume snapshot -r /mnt/root /mnt/root-blank
 umount /mnt
 ```
 
-If boot fails with `Missing BTRFS blank snapshot: root-blank`, check whether
-the snapshot was accidentally created inside `root`:
+### Recovering an interrupted root rollback
+
+The initrd requires a successful rollback before mounting the system root.
+It checks the sibling subvolumes and read-only blank, including recovery
+from a read-only `root/root-blank` when the sibling is absent. It stages a
+writable snapshot as `.root-rollback-<old-root-ID>`, checks its parent UUID,
+then atomically exchanges the two names. Recursive deletion of the retired
+root and its nested subvolumes is a separate, committed operation. Nothing
+under the ephemeral root is a backup.
+
+A failed snapshot leaves the current root in place. After interruption,
+retry the **new** generation first. If the suffix matches the current root
+ID, the slot should be a snapshot of the blank. If it matches the slot's
+own ID, `root` should be the new snapshot. The initrd cleans up a recognized
+slot and starts fresh. A missing root with no slot can be recreated directly
+from the blank. Unexpected layouts stop the boot for inspection.
+
+Hold Space during startup for systemd-boot. A previous known-good NixOS
+entry can revert the initrd when the layout is normal. Older initrds delete
+root first, ignore rollback slots and cannot repair the filesystem. Booting
+one with a slot present can leave private data behind or make the slot
+ambiguous. Selecting a generation never restores lost data.
+
+For persistent errors, boot trusted NixOS installer media. As root, unlock
+and activate the volume if necessary, then inspect it offline. Use an empty
+mount point. `nologreplay` avoids tree-log replay during read-only inspection.
 
 ```sh
 cryptsetup open /dev/disk/by-uuid/00000000-0000-0000-0000-000000000000 crypted
 vgchange -ay vg
-
-mount -o subvol=/ /dev/vg/nixos /mnt
-btrfs subvolume show /mnt/root/root-blank
-btrfs subvolume snapshot -r /mnt/root/root-blank /mnt/root-blank
+mount -o ro,nologreplay,subvolid=5 /dev/vg/nixos /mnt
+btrfs filesystem usage /mnt
+btrfs subvolume list -puq /mnt
+btrfs subvolume show /mnt/root
+btrfs subvolume show /mnt/root-blank
+btrfs property get -ts /mnt/root-blank ro
 umount /mnt
 ```
+
+Check IDs, parent UUIDs, paths, read-only flags and metadata space before
+any write. Inspect any slot and legacy blank individually. If the blank is
+lost or untrusted, restore a known clean read-only snapshot or recreate it
+from an independently verified empty installation skeleton. Never snapshot
+a populated root as the blank. If a slot is ambiguous, preserve it offline
+and verify its identity before moving it out of the reserved namespace
+on a writable top-level mount. Resolve space or device errors first.
+Unmount before retrying. Account for any quarantined private data after
+recovery. Never delete `nix`, `persist` or a candidate blank to free space.
 
 ### Mounts
 
