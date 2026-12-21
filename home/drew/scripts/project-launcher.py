@@ -1,0 +1,90 @@
+"""Select worktrees under ~/code without evaluating project configuration."""
+
+import hashlib
+import os
+from pathlib import Path
+import re
+import subprocess
+
+
+def repositories(code):
+    def scan(parent, depth):
+        try:
+            children = list(parent.iterdir())
+        except OSError:
+            return
+        for path in children:
+            if path.name.startswith(".") or path.is_symlink() or not path.is_dir():
+                continue
+            marker = path / ".git"
+            if marker.is_dir() or marker.is_file():
+                yield path
+            elif depth > 1 and path.name not in ("vendor", "node_modules"):
+                yield from scan(path, depth - 1)
+
+    for root in (code / "personal", code / "work"):
+        if not root.is_symlink():
+            yield from scan(root, 3)
+
+
+def session_name(path):
+    slug = re.sub("[^a-zA-Z0-9_-]+", "-", path.name).strip("-")[:24]
+    digest = hashlib.sha256(os.fsencode(path)).hexdigest()[:16]
+    return f"project-{slug}-{digest}"
+
+
+def ranked(code, sessions, focused):
+    # --all avoids zoxide's stale-directory cleanup. Only discovered roots
+    # can become choices, regardless of what the database contains.
+    query = subprocess.run(
+        ["zoxide", "query", "--list", "--all"], capture_output=True, timeout=3
+    )
+    recent = {}
+    for i, line in enumerate(query.stdout.split(b"\n")):
+        path = Path(os.fsdecode(line))
+        if path.is_relative_to(code):
+            for parent in (path, *path.parents):
+                recent.setdefault(parent, i)
+
+    def priority(path):
+        name = session_name(path)
+        return (
+            name != focused,
+            name not in sessions,
+            -sessions.get(name, 0),
+            recent.get(path, len(query.stdout)),
+            str(path).casefold(),
+        )
+
+    return sorted(repositories(code), key=priority)
+
+
+def label(path):
+    # Keep control characters and undecodable bytes out of the terminal.
+    return "".join(c if c.isprintable() else ascii(c)[1:-1] for c in str(path))
+
+
+def choose(code, projects, sessions, focused):
+    rows = []
+    for index, path in enumerate(projects):
+        name = session_name(path)
+        state = "focused" if name == focused else "session" if name in sessions else ""
+        rows.append(f"{index}\t{state:8} {label(path.relative_to(code))}\n")
+    if not rows:
+        raise RuntimeError("No local repositories found")
+
+    result = subprocess.run(
+        [
+            "fzf", "--layout=reverse", "--scheme=path", "--no-multi",
+            "--delimiter=\\t", "--with-nth=2..", "--accept-nth=1",
+            "--expect=ctrl-s,ctrl-e", "--prompt=Project > ",
+            "--header=Enter open   Ctrl-S new shell   Ctrl-E Neovim   Esc cancel",
+        ],
+        input="".join(rows), stdout=subprocess.PIPE, text=True,
+        env=os.environ | {"FZF_DEFAULT_OPTS": "", "FZF_DEFAULT_OPTS_FILE": ""},
+    )
+    if result.returncode in (1, 130):
+        return None
+    result.check_returncode()
+    key, index = result.stdout.splitlines()
+    return projects[int(index)], key
