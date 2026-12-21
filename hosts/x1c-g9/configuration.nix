@@ -59,7 +59,26 @@
       openFirewall = true;
       useRoutingFeatures = "client";
     };
-    tlp.enable = true;
+    tlp = {
+      enable = true;
+      settings = {
+        # Follow the charger even after a manual profile change.
+        TLP_AUTO_SWITCH = 1;
+        TLP_PROFILE_AC = "PRF";
+        TLP_PROFILE_BAT = "BAL";
+
+        PLATFORM_PROFILE_ON_AC = "performance";
+        PLATFORM_PROFILE_ON_BAT = "balanced";
+        CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
+        CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
+        CPU_BOOST_ON_AC = 1;
+        CPU_BOOST_ON_BAT = 1;
+
+        # ThinkPad charging defaults with the start threshold disabled.
+        START_CHARGE_THRESH_BAT0 = 0;
+        STOP_CHARGE_THRESH_BAT0 = 100;
+      };
+    };
     udisks2.enable = true;
 
     logind.settings.Login = {
