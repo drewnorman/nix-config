@@ -51,7 +51,7 @@ def ranked(code, sessions, focused):
         return (
             name != focused,
             name not in sessions,
-            -sessions.get(name, 0),
+            -sessions.get(name, ("", 0))[1],
             recent.get(path, len(query.stdout)),
             str(path).casefold(),
         )
@@ -88,3 +88,47 @@ def choose(code, projects, sessions, focused):
     result.check_returncode()
     key, index = result.stdout.splitlines()
     return projects[int(index)], key
+
+
+def tmux(*args, cwd=None):
+    return subprocess.check_output(["tmux", *args], cwd=cwd, timeout=5).removesuffix(b"\n")
+
+
+def managed_sessions():
+    result = subprocess.run(
+        ["tmux", "list-sessions", "-f", "#{==:#{@drew_project},1}",
+         "-F", "#{session_id} #{session_activity} #{session_name}"],
+        capture_output=True, timeout=5,
+    )
+    # With no server running the first selection will create it. new-session
+    # (without -A) also refuses to adopt a manual session with the same name.
+    sessions = {}
+    for line in os.fsdecode(result.stdout).splitlines():
+        sid, activity, name = line.split(" ", 2)
+        sessions[name] = (sid, int(activity))
+    return sessions
+
+
+def open_session(path, key):
+    name = session_name(path)
+    existing = managed_sessions().get(name)
+    if existing:
+        sid = existing[0]
+        if tmux("display-message", "-p", "-t", sid + ":", "#{session_path}") != os.fsencode(path):
+            raise RuntimeError("Project session directory changed")
+    else:
+        # Pass the root as the client's working directory. tmux interprets
+        # literal -c arguments as formats, including #S and #{...} in paths.
+        sid = tmux(
+            "new-session", "-d", "-s", name, "-P", "-F", "#{session_id}",
+            ";", "set-option", "-t", name, "@drew_project", "1", cwd=path,
+        ).decode()
+
+    if key == "ctrl-e" or (existing and key == "ctrl-s"):
+        args = ["new-window", "-t", sid + ":", "-c", "#{session_path}"]
+        if key == "ctrl-e":
+            # Fish normally evaluates direnv at the first prompt. The editor
+            # starts before that prompt, so ask direnv for its trusted export.
+            args += ["fish", "-i", "-C", "direnv export fish | source; exec nvim ."]
+        tmux(*args)
+    return sid
