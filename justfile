@@ -39,3 +39,7 @@ update-codex-desktop: (update-system "codex-desktop-linux")
 
 baseline seconds="30":
     ./scripts/workstation-baseline.sh {{quote(seconds)}}
+
+# Compare the checkout's declarations with live mounts and application paths.
+persistence-audit:
+    python3 -B scripts/persistence-audit.py
