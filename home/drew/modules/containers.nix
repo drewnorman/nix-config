@@ -18,12 +18,24 @@
     };
   };
 
-  systemd.user.services.traefik-local-proxy-start = {
-    Unit = {
-      Description = "Start Traefik local development proxy";
-      Wants = [ "podman.socket" ];
-      After = [ "podman.socket" ];
+  systemd.user.services.traefik-routes = {
+    Unit.Description = "Discover opted-in Podman routes for local Traefik";
+    Service = {
+      Type = "exec";
+      Environment = "PATH=${pkgs.podman}/bin:/run/wrappers/bin:/run/current-system/sw/bin";
+      ExecStart = "${pkgs.python3}/bin/python3 -I ${../scripts/traefik-routes.py}";
+      RuntimeDirectory = "traefik-routes";
+      RuntimeDirectoryMode = "0700";
+      # Keep the directory inode mounted by Traefik across service restarts.
+      RuntimeDirectoryPreserve = "yes";
+      Restart = "always";
+      RestartSec = "3s";
     };
+    Install.WantedBy = [ "default.target" ];
+  };
+
+  systemd.user.services.traefik-local-proxy-start = {
+    Unit.Description = "Start Traefik local development proxy";
     Service = {
       Type = "oneshot";
       ExecStartPre = "${pkgs.systemd}/bin/systemctl --user daemon-reload";
@@ -48,16 +60,17 @@
     "containers/systemd/traefik-local-proxy.container".text = ''
       [Unit]
       Description=Rootless Traefik local development proxy
-      Requires=podman.socket local-proxy.network
-      After=podman.socket local-proxy.network
+      Requires=local-proxy.network
+      Wants=traefik-routes.service
+      After=traefik-routes.service local-proxy.network
 
       [Container]
       Image=docker.io/library/traefik:v3.7
       ContainerName=traefik-local-proxy
       Network=local-proxy.network
       PublishPort=127.0.0.1:80:80
-      Volume=%t/podman/podman.sock:/var/run/docker.sock
-      Exec=--entrypoints.web.address=:80 --providers.docker=true --providers.docker.endpoint=unix:///var/run/docker.sock --providers.docker.exposedbydefault=false --providers.docker.network=local-proxy --log.level=INFO
+      Volume=%t/traefik-routes:/routes:ro
+      Exec=--entrypoints.web.address=:80 --providers.file.directory=/routes --providers.file.watch=true --log.level=INFO
 
       [Service]
       Restart=on-failure

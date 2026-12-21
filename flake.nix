@@ -100,6 +100,7 @@
           inherit (inputs.self.devShells.${system}) wordpress;
         };
         btrfs-rollback = import ./tests/btrfs-rollback.nix { inherit pkgs impermanence; };
+        traefik-routes = import ./tests/traefik-routes.nix { inherit pkgs drew; };
         mako-themes = import ./tests/mako-themes.nix { inherit pkgs; };
         desktop-themes = import ./tests/desktop-themes.nix { inherit pkgs; };
         application-persistence = import ./tests/application-persistence.nix {

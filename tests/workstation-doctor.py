@@ -9,14 +9,17 @@ report = doctor["service_report"]
 units = {
     "podman.socket": "active",
     "podman.service": "inactive",
+    "traefik-routes.service": "active",
     "traefik-local-proxy.service": "active",
     "traefik-local-proxy-start.service": "inactive",
     "drew-ags-keep-awake.service": "inactive",
 }
 assert report(units, True) == "failed none · unexpectedly down none"
+units.pop("traefik-routes.service")
 units.update({"podman.socket": "inactive", "sway-session.target": "active", "mako.service": "failed"})
 summary = report(units, True)
 assert "podman.socket (inactive)" in summary
+assert "traefik-routes.service (not loaded)" in summary
 assert "failed mako.service" in summary
 assert "ags.service (not loaded)" in summary
 

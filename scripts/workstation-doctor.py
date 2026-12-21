@@ -49,14 +49,14 @@ def boot_changes(booted, active):
 
 
 TIMERS = ("fstrim.timer", "btrfs-scrub@-.timer")
-CONTAINERS = ("podman.socket", "podman.service", "traefik-local-proxy.service")
+CONTAINERS = ("podman.socket", "podman.service", "traefik-routes.service", "traefik-local-proxy.service")
 
 
 def service_report(units, user, timer_wants=()):
     # Only check units expected to stay up. Ignore inactive oneshots, API
     # services behind sockets, optional daemons and transient inhibitors.
     if user:
-        expected = ["podman.socket", "traefik-local-proxy.service"]
+        expected = ["podman.socket", "traefik-routes.service", "traefik-local-proxy.service"]
         if units.get("sway-session.target") == "active":
             expected += [
                 "ags.service",
