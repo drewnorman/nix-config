@@ -2,10 +2,13 @@
 
 let
   rollbackModule = ../modules/nixos/btrfs-impermanence.nix;
+  production = import rollbackModule { inherit pkgs; };
+  rollback = production.boot.initrd.systemd.services.rollback-btrfs-root;
 in
 pkgs.testers.runNixOSTest {
   name = "btrfs-rollback";
 
+  defaults.networking.useDHCP = false;
   defaults.virtualisation = {
     diskImage = null;
     emptyDiskImages = [ 512 ];
@@ -15,6 +18,7 @@ pkgs.testers.runNixOSTest {
     environment.systemPackages = [
       pkgs.btrfs-progs
       pkgs.lvm2
+      (pkgs.writeShellScriptBin "rollback" rollback.script)
     ];
   };
 
@@ -29,7 +33,7 @@ pkgs.testers.runNixOSTest {
     # Include the production mounts alongside those shares.
     virtualisation.useDefaultFilesystems = false;
     virtualisation.rootDevice = "/dev/vg/nixos";
-    virtualisation.fileSystems = (import rollbackModule { inherit pkgs; }).fileSystems;
+    virtualisation.fileSystems = production.fileSystems;
   };
 
   testScript = ''
@@ -41,7 +45,30 @@ pkgs.testers.runNixOSTest {
         "mount --mkdir /dev/vg/nixos /mnt",
         "btrfs subvolume create /mnt/root /mnt/nix /mnt/persist",
         "mkdir -p /mnt/root/{boot,nix,persist}",
-        "btrfs subvolume snapshot -r /mnt/root /mnt/root-blank",
+        "touch /mnt/nix/store-marker /mnt/persist/state-marker /mnt/root/keep-until-ready",
+        "umount /mnt",
+    )
+
+    # Exercise failures with the actual service body on the installer disk.
+    # The installer itself runs from a different root throughout.
+    installer.fail("rollback")
+    installer.succeed(
+        "mount /dev/vg/nixos /mnt",
+        "test -f /mnt/root/keep-until-ready",
+        "rm /mnt/root/keep-until-ready",
+        "btrfs subvolume snapshot -r /mnt/root /mnt/root/root-blank",
+        "touch /mnt/root/discard-me",
+        "umount /mnt",
+        "rollback",
+        "mount /dev/vg/nixos /mnt",
+        "test ! -e /mnt/root/discard-me",
+        "test ! -e /mnt/root/root-blank",
+        "btrfs property get -ts /mnt/root-blank ro | grep -x ro=true",
+    )
+    blank_id = installer.succeed("btrfs inspect-internal rootid /mnt/root-blank").strip()
+    installer.succeed(
+        "touch /mnt/root/before-first-boot",
+        "btrfs subvolume create '/mnt/root/nested volume'",
         "umount /mnt",
     )
     installer.shutdown()
@@ -52,6 +79,10 @@ pkgs.testers.runNixOSTest {
     machine.succeed(
         "test \"$(findmnt -n -o FSROOT /)\" = /root",
         "test \"$(findmnt -n -o FSROOT /persist)\" = /persist",
+        "test ! -e /before-first-boot && test ! -e '/nested volume'",
+        "test \"$(findmnt -n -o FSROOT /nix)\" = /nix",
+        "test -f /nix/store-marker && test -f /persist/state-marker",
+        "journalctl -b UNIT=rollback-btrfs-root.service JOB_RESULT=done -g 'Finished'",
         "echo ephemeral > /rollback-marker",
         "cat /proc/sys/kernel/random/boot_id > /persist/rollback-marker",
     )
@@ -61,7 +92,11 @@ pkgs.testers.runNixOSTest {
     assert machine.succeed("cat /proc/sys/kernel/random/boot_id").strip() != first_boot
     assert machine.succeed("cat /persist/rollback-marker").strip() == first_boot
     machine.succeed(
-        "test ! -e /rollback-marker",
+        "test ! -e /rollback-marker && test -f /nix/store-marker && test -f /persist/state-marker",
+        "mount --mkdir -o subvolid=5 /dev/vg/nixos /mnt",
+        f"test \"$(btrfs inspect-internal rootid /mnt/root-blank)\" = {blank_id}",
+        "btrfs property get -ts /mnt/root-blank ro | grep -x ro=true",
+        "umount /mnt",
         "journalctl -b UNIT=rollback-btrfs-root.service JOB_RESULT=done -g 'Finished'",
     )
   '';
