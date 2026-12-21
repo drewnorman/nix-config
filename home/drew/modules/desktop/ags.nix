@@ -25,6 +25,7 @@ let
   agsConfig = pkgs.runCommand "drew-ags-config" { } ''
     mkdir -p "$out"
     cp ${layout} "$out/display-layout.ts"
+    echo 'export const tiledOpacity = ${builtins.toJSON theme.alacrittyOpacity}' > "$out/terminal-theme.ts"
     cp -r ${../../config/ags}/. "$out/"
     cp ${pkgs.writeText "drew-ags-style.scss" theme.agsStyle} "$out/style.scss"
   '';

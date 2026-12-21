@@ -50,12 +50,14 @@ int main(void) {
         puts("ready");
         fflush(stdout);
         if (scanf(" %c %u %u", &command, &a, &b) != 3) break;
-        if (command == 'k') {
+        if (command == 'k' || command == 'd') {
             zwp_virtual_keyboard_v1_modifiers(keyboard, b, 0, 0, 0);
             zwp_virtual_keyboard_v1_key(keyboard, 0, a, WL_KEYBOARD_KEY_STATE_PRESSED);
+        }
+        if (command == 'k' || command == 'u') {
             zwp_virtual_keyboard_v1_key(keyboard, 0, a, WL_KEYBOARD_KEY_STATE_RELEASED);
-            zwp_virtual_keyboard_v1_modifiers(keyboard, 0, 0, 0, 0);
-        } else {
+            zwp_virtual_keyboard_v1_modifiers(keyboard, command == 'u' ? b : 0, 0, 0, 0);
+        } else if (command == 'm') {
             zwlr_virtual_pointer_v1_motion(pointer, 0, wl_fixed_from_int(a), wl_fixed_from_int(b));
             zwlr_virtual_pointer_v1_frame(pointer);
         }

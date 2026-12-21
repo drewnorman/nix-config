@@ -131,7 +131,7 @@ with ExitStack() as stack:
     os.environ["SWAYSOCK"] = str(socket)
     display, = (p for p in runtime.glob("wayland-*") if p.is_socket())
     os.environ["WAYLAND_DISPLAY"] = str(display)
-    seat = child("./seat", text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    seat = child("virtual-seat", text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     assert seat.stdout.readline() == "ready\n"
     wait_for(lambda: b'"pointer"' in sway("-t", "get_inputs"))
     sway_outputs = sway("-t", "get_outputs")

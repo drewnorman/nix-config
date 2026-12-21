@@ -4,6 +4,7 @@ import { displays } from "../display-layout"
 import { anyPopupOpen, closeAllPopups } from "../components/Popups"
 import { parseJson, record } from "../lib/status"
 import { swayEvent, workspaceSlots } from "../lib/workspaces"
+import { terminalOpacity } from "./terminals"
 import type { SwayState } from "../types"
 
 const owners = displays
@@ -19,6 +20,8 @@ async function query(kind: "get_outputs" | "get_workspaces") {
 }
 
 export function startSway() {
+  const updateTerminals = terminalOpacity()
+  let terminalsDirty = true
   let events: ReturnType<typeof subprocess> | undefined
   let refreshTimer: ReturnType<typeof setTimeout> | undefined
   let retryTimer: ReturnType<typeof setTimeout> | undefined
@@ -38,11 +41,14 @@ export function startSway() {
     }
     pending = true
     const outputsChanged = outputsDirty
+    const terminalsChanged = terminalsDirty
     outputsDirty = false
+    terminalsDirty = false
     try {
-      const [outputs, workspaces] = await Promise.all([
+      const [outputs, workspaces, tree] = await Promise.all([
         outputsChanged ? query("get_outputs") : state().outputs,
         query("get_workspaces"),
+        terminalsChanged ? execAsync(["swaymsg", "-r", "-t", "get_tree"]) : null,
       ])
       if (stopped) return
       const next = { outputs, workspaces }
@@ -51,9 +57,15 @@ export function startSway() {
         previous = key
         setState(next)
       }
+      if (tree) {
+        const root = parseJson(tree)
+        if (!record(root)) throw new Error("Invalid Sway tree")
+        await updateTerminals(root)
+      }
       delay = 250
     } catch (error) {
       outputsDirty ||= outputsChanged
+      terminalsDirty ||= terminalsChanged
       if (!stopped) {
         console.error("Sway state unavailable", error)
         schedule(2000)
@@ -85,8 +97,9 @@ export function startSway() {
           const event = swayEvent(raw)
           if (!event) return
           if (event.close && anyPopupOpen()) closeAllPopups()
-          if (event.refresh) {
+          if (event.refresh || event.terminals) {
             outputsDirty ||= event.output
+            terminalsDirty ||= event.terminals
             schedule(40)
           }
         },
@@ -94,6 +107,7 @@ export function startSway() {
       )
       events.connect("exit", retry)
       outputsDirty = true
+      terminalsDirty = true
       schedule(0)
     } catch (error) {
       console.error("Sway subscription unavailable", error)
