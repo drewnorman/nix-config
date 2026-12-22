@@ -35,21 +35,9 @@
       merge.tool = "vimdiff";
       mergetool."vimdiff".path = "nvim";
       pull.rebase = true;
-      user = {
-        name = "Example User";
-        email = "personal@example.org";
-        useConfigOnly = true;
-      };
+      user.useConfigOnly = true;
     };
-    includes = [
-      {
-        condition = "gitdir:**/code/work/";
-        contents.user = {
-          name = "Example User";
-          email = "work@example.org";
-        };
-      }
-    ];
+    includes = [ { path = "~/.config/workstation/gitconfig"; } ];
   };
 
   programs.gh = {
