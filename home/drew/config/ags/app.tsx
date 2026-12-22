@@ -1,3 +1,4 @@
+import { startNotifications } from "./services/notifications"
 import { startHardware } from "./services/hardware"
 import { startSessionStatus } from "./services/session"
 import { startNetwork } from "./services/network"
@@ -25,6 +26,7 @@ app.start({
   main() {
     startBarStatus()
     startHardware()
+    startNotifications()
     startSessionStatus()
     startSway()
     startNetwork()

@@ -9,6 +9,7 @@ pkgs.runCommand "mako-themes"
   {
     nativeBuildInputs = with pkgs; [
       dbus
+      grim
       libnotify
       mako
       sway-unwrapped

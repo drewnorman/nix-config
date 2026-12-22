@@ -8,6 +8,7 @@ if [[ $1 != inner ]]; then
   chmod -R u+w "$root/ags"
   cp "$1" "$root/ags/style.scss"
   cp "$2" "$root/alacritty.toml"
+  cp "$4" "$root/mako.conf"
   echo "export const tiledOpacity = $3" >"$root/ags/terminal-theme.ts"
   cp "$dir/fixture.ts" "$root/ags/"
   sed -i '1iimport { requestHandler } from "./fixture"
@@ -114,7 +115,7 @@ includes() {
 open() { matches ok open "$1"; }
 triple='bar-HEADLESS-1 bar-HEADLESS-2 bar-HEADLESS-3'
 until_true matches "$triple" list
-until_true matches 39 count
+until_true matches 42 count
 until_true matches 7 focus
 timeout 20 python3 -B "$dir/terminals.py"
 kill "$terminal"
@@ -150,13 +151,13 @@ open clock
 until_true includes bar-popup-HEADLESS-1-clock list
 swaymsg -q output HEADLESS-1 disable
 until_true matches 'bar-HEADLESS-2 bar-HEADLESS-3' list
-until_true matches 26 count
+until_true matches 28 count
 swaymsg -q output HEADLESS-2 disable
 until_true matches 'bar-HEADLESS-3' list
-until_true matches 13 count
+until_true matches 14 count
 swaymsg -q 'output HEADLESS-1 enable; output HEADLESS-2 enable'
 until_true matches "$triple" list
-until_true matches 39 count
+until_true matches 42 count
 # The two controls must track independent defaults on every bar.
 open microphone
 until_true matches disabled slider microphone
@@ -335,13 +336,54 @@ until_true includes 'Failed system services|0|Failed user services|0' labels per
 until_true includes 'GiB (' labels performance
 open performance
 until_true matches "" labels performance
+# Real Mako on this private bus, with no access to the host notification service.
+open notifications
+until_true matches 'Notifications · Unavailable' tip notifications
+matches disabled choice 'Dismiss all notifications'
+start_mako() {
+  mako -c "$HOME/mako.conf" >mako.log 2>&1 &
+  daemon=$!
+  pids+=("$daemon")
+  until_true matches 'Notifications · Enabled' tip notifications
+}
+start_mako
+matches '󰂜,󰂜,󰂜' icons notifications
+matches "$width" bell-width notifications
+matches ok choice 'Restore last notification'
+makoctl mode -a unrelated >/dev/null
+until_true matches ok choice 'Enable Do Not Disturb'
+until_true matches 'Notifications · Do Not Disturb' tip notifications
+matches '󰪑,󰪑,󰪑' icons notifications
+matches "$width" bell-width notifications
+matches ok choice 'Disable Do Not Disturb'
+until_true matches 'Notifications · Enabled' tip notifications
+makoctl mode | grep -Fx unrelated
+makoctl mode -a do-not-disturb >/dev/null
+until_true matches '󰪑,󰪑,󰪑' icons notifications
+makoctl mode -r do-not-disturb >/dev/null
+until_true matches '󰂜,󰂜,󰂜' icons notifications
+notify-send -t 0 'First synthetic notification'
+notify-send -t 0 'Second synthetic notification'
+matches ok choice 'Dismiss all notifications'
+empty_list() { [[ -z $(makoctl list) ]]; }
+until_true empty_list
+matches ok choice 'Restore last notification'
+restored() { makoctl list | grep -Fq 'synthetic notification'; }
+until_true restored
+kill "$daemon"
+wait "$daemon" || [[ $? == 143 ]]
+unset 'pids[-1]'
+until_true matches 'Notifications · Unavailable' tip notifications
+start_mako
+open notifications
+until_true matches "$triple" list
 for batch in {1..6}; do
   for _ in {1..5}; do
-    for panel in power performance speaker microphone network clipboard clock; do open "$panel"; done
+    for panel in power performance notifications speaker microphone network clipboard clock; do open "$panel"; done
     open clock
   done
   until_true matches "$triple" list
-  until_true matches 39 count
+  until_true matches 42 count
   pss=$(request pss)
   [[ $pss =~ ^[0-9]+$ ]]
   echo "After $((batch * 5)) cycles, AGS PSS is $pss KiB"

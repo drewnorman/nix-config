@@ -7,3 +7,6 @@ border-size=1
 background-color=@background@FF
 text-color=@foreground@FF
 font=Inconsolata Medium 11
+
+[mode=do-not-disturb]
+invisible=1

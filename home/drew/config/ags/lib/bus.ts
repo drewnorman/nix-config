@@ -9,9 +9,10 @@ export function call(
   iface: string,
   method: string,
   args: GLib.Variant | null = null,
+  flags = Gio.DBusCallFlags.NONE,
 ): Promise<unknown> {
   return new Promise((resolve, reject) => {
-    bus.call(name, path, iface, method, args, null, Gio.DBusCallFlags.NONE, 4000, null, (_, res) => {
+    bus.call(name, path, iface, method, args, null, flags, 4000, null, (_, res) => {
       try {
         resolve(bus.call_finish(res).recursiveUnpack())
       } catch (e) {

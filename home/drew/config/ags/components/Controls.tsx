@@ -1,4 +1,4 @@
-import type { Accessor } from "ags"
+import { createComputed, type Accessor } from "ags"
 import type { PopupName } from "../types"
 
 export function ToolButton({
@@ -10,7 +10,7 @@ export function ToolButton({
   setPopup,
 }: {
   name: PopupName
-  className?: string
+  className?: string | Accessor<string>
   label: string | Accessor<string>
   tooltipText?: string | Accessor<string>
   popup: Accessor<PopupName>
@@ -19,9 +19,10 @@ export function ToolButton({
   return (
     <button
       tooltipText={tooltipText}
-      class={popup((active: PopupName) =>
-        ["tool", className ?? "", active === name ? "active" : ""].filter(Boolean).join(" "),
-      )}
+      class={createComputed(() => {
+        const style = typeof className === "function" ? className() : className
+        return ["tool", style, popup() === name ? "active" : ""].filter(Boolean).join(" ")
+      })}
       onClicked={() => setPopup(popup() === name ? "" : name)}
     >
       <label label={label} />

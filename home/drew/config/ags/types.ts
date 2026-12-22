@@ -61,6 +61,7 @@ export type PopupName =
   | "microphone"
   | "display"
   | "performance"
+  | "notifications"
   | "clipboard"
   | "session"
   | "power"

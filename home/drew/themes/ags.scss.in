@@ -106,6 +106,7 @@ menubutton > button:hover {
   background: transparent;
 }
 
+.notifications.unavailable,
 .row-label {
   color: @mutedForeground@;
 }

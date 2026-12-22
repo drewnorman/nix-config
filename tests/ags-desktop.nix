@@ -10,6 +10,7 @@ let
     variant:
     let
       theme = import ../home/drew/themes.nix { inherit variant; };
+      makoConfig = pkgs.writeText "mako-${variant}.conf" theme.makoConfig;
       style = pkgs.writeText "ags-${variant}.scss" theme.agsStyle;
       config = (pkgs.formats.toml { }).generate "alacritty.toml" {
         colors = theme.alacrittyColors;
@@ -20,7 +21,7 @@ let
     in
     ''
       echo "Checking ${variant}"
-      bash ${./ags}/desktop.sh ${style} ${config} ${builtins.toJSON theme.alacrittyOpacity}
+      bash ${./ags}/desktop.sh ${style} ${config} ${builtins.toJSON theme.alacrittyOpacity} ${makoConfig}
     '';
 in
 pkgs.writeShellApplication {
@@ -37,6 +38,8 @@ pkgs.writeShellApplication {
     gawk
     gtk4.dev
     grim
+    libnotify
+    mako
     python3
     procps
     sway-unwrapped
