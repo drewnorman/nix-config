@@ -35,8 +35,12 @@ pkgs.runCommand "sway-controls-test"
     done
     # Keep all binding modes together, without running session startup commands.
     grep -E '^(set |mode |[[:space:]]*bindsym |})' ${sway} > sway.conf
-    sed -e 's/eDP-1/HEADLESS-1/g' -e 's/HDMI-A-1/HEADLESS-2/g' -e 's/DP-2/HEADLESS-3/g' \
-      ${layout} >> sway.conf
+    # These controls need fixed synthetic geometry, independent of Kanshi.
+    for number in 1 2 3; do
+      echo "output HEADLESS-$number pos $(((number - 1) * 1920)) 0" >> sway.conf
+    done
+    grep '^workspace ' ${layout} | sed -e 's/eDP-1/HEADLESS-1/g' \
+      -e 's/"[$]display_center"/HEADLESS-2/g' -e 's/"[$]display_right"/HEADLESS-3/g' >> sway.conf
     env -i PATH="$PWD/bin:$PATH" HOME="$PWD/home" XDG_RUNTIME_DIR="$PWD/runtime" \
       FONTCONFIG_FILE="$FONTCONFIG_FILE" LIBGL_ALWAYS_SOFTWARE=1 \
       __EGL_VENDOR_LIBRARY_DIRS=${pkgs.mesa}/share/glvnd/egl_vendor.d \

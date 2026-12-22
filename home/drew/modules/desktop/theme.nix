@@ -1,6 +1,7 @@
 {
   config,
   pkgs,
+  osConfig,
   theme,
   ...
 }:
@@ -31,6 +32,13 @@ let
       GTK_HASH = fingerprint sessionVariables;
       SWAY_HASH = fingerprint {
         config = builtins.readFile ../../config/sway/config;
+        # Runtime include paths stay fixed when the template or ciphertext changes.
+        displayTemplates = builtins.mapAttrs (_: t: toString t.file) (
+          pkgs.lib.filterAttrs (name: _: pkgs.lib.hasPrefix "display-" name) osConfig.sops.templates
+        );
+        displaySecrets = builtins.mapAttrs (_: s: builtins.hashFile "sha256" s.sopsFile) (
+          pkgs.lib.filterAttrs (name: _: pkgs.lib.hasPrefix "display-" name) osConfig.sops.secrets
+        );
         layout = config.xdg.configFile."sway/config.local".text;
         wallpaper = config.xdg.configFile."sway/wallpapers.conf".text;
         slices = toString config.xdg.dataFile."wallpapers/${theme.id}".source;
