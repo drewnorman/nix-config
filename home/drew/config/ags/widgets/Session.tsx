@@ -6,7 +6,16 @@ import { awake, busy, toggleAwake } from "../services/session"
 import Gtk from "gi://Gtk?version=4.0"
 
 export function SessionButton({ popup, setPopup }: PopupProps) {
-  return <ToolButton name="session" className="session" label="󰍃" popup={popup} setPopup={setPopup} />
+  return (
+    <ToolButton
+      name="session"
+      className="session"
+      label="󰍃"
+      tooltipText="Session"
+      popup={popup}
+      setPopup={setPopup}
+    />
+  )
 }
 
 export function SessionContent() {

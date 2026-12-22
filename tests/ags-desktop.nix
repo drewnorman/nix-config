@@ -50,6 +50,7 @@ pkgs.writeShellApplication {
   ];
   text = ''
     export AGS_CONFIG=${ags.configDir}
+    export PRESENTATION_BIN=${drew.home.path}/bin/presentation-mode
     export PULSE_CONFIG=${pkgs.pipewire}/share/pipewire/pipewire-pulse.conf
     export OBS_CONFIG=${pipewireConfig}/pipewire-pulse.conf.d/90-obs-bus.conf
     export SWAY_BIN=${pkgs.sway-unwrapped}/bin/sway

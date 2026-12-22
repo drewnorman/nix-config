@@ -1,13 +1,21 @@
 import { createState, onCleanup } from "ags"
+import { execAsync } from "ags/process"
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
 import { call, observe, watchOwner } from "../lib/bus"
+import { command } from "../lib/commands"
 
 const name = "org.freedesktop.Notifications"
 const path = "/fr/emersion/Mako"
 const iface = "fr.emersion.Mako"
 const manual = "do-not-disturb"
-export const [dnd, setDnd] = createState<boolean | null>(null)
+const presentation = "drew-presentation"
+const [activeModes, setActiveModes] = createState<string[] | null>(null)
+export const manualDnd = activeModes((modes) => modes?.includes(manual) ?? null)
+export const presentationSuppressed = activeModes((modes) => modes?.includes(presentation) ?? null)
+export const suppressed = activeModes(
+  (modes) => modes && (modes.includes(manual) || modes.includes(presentation)),
+)
 export const [pending, setPending] = createState(false)
 export const [actionError, setActionError] = createState("")
 let refresh: () => void
@@ -25,13 +33,9 @@ async function modes() {
 
 export function startNotifications() {
   const bus = Gio.DBus.session
-  refresh = observe(
-    modes,
-    (active) => setDnd(active.includes(manual)),
-    () => setDnd(null),
-  )
+  refresh = observe<string[]>(modes, setActiveModes, () => setActiveModes(null))
   watchOwner(bus, name, () => {
-    setDnd(null)
+    setActiveModes(null)
     setActionError("")
     refresh()
   })
@@ -52,17 +56,17 @@ export function startNotifications() {
 }
 
 export async function notificationAction(action: "toggle" | "dismiss" | "restore") {
-  const current = dnd()
+  const current = manualDnd()
   if (current === null || pending()) return
   setPending(true)
   setActionError("")
   try {
     if (action === "toggle") {
-      // Change only the manual mode. Other owners can independently suppress notifications.
-      const active = new Set(await modes())
-      if (current) active.delete(manual)
-      else active.add(manual)
-      await mako("SetModes", new GLib.Variant("(as)", [[...active]]))
+      // Both mode owners use the same lock. Confirm the displayed state before allowing another click.
+      await execAsync([...command("presentation-mode"), current ? "dnd-off" : "dnd-on"])
+      const active = await modes()
+      setActiveModes(active)
+      if (active.includes(manual) === current) throw Error("Manual DND change was not confirmed")
     } else if (action === "dismiss") {
       await mako("DismissNotifications", new GLib.Variant("(a{sv})", [{ all: new GLib.Variant("b", true) }]))
     } else {

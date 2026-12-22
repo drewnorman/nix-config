@@ -23,6 +23,7 @@ import { DisplayButton, DisplayContent } from "./widgets/Display"
 import { PerformanceButton, PerformanceContent } from "./widgets/Performance"
 import { NotificationsButton, NotificationsContent } from "./widgets/Notifications"
 import { ClipboardButton, ClipboardContent } from "./widgets/Clipboard"
+import { PresentationButton, PresentationContent } from "./widgets/Presentation"
 import { SessionButton, SessionContent } from "./widgets/Session"
 
 const monitorName = (monitor: Gdk.Monitor) => {
@@ -49,6 +50,7 @@ const panels = {
   performance: PerformanceContent,
   notifications: NotificationsContent,
   clipboard: ClipboardContent,
+  presentation: PresentationContent,
   session: SessionContent,
 } satisfies Record<Exclude<PopupName, "">, () => JSX.Element>
 export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
@@ -135,6 +137,7 @@ export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
           <box $type="end" class="right" spacing={0}>
             <TrayButton popup={popup} setPopup={setActivePopup} />
             <NetworkButton popup={popup} setPopup={setActivePopup} />
+            <PresentationButton popup={popup} setPopup={setActivePopup} />
             <TailscaleButton popup={popup} setPopup={setActivePopup} />
             <BluetoothButton popup={popup} setPopup={setActivePopup} />
             <SpeakerButton popup={popup} setPopup={setActivePopup} />

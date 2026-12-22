@@ -1,17 +1,29 @@
 import { createComputed } from "ags"
 import Gtk from "gi://Gtk?version=4.0"
 import { Row, ToolButton } from "../components/Controls"
-import { actionError, dnd, notificationAction, pending } from "../services/notifications"
+import {
+  actionError,
+  manualDnd,
+  notificationAction,
+  pending,
+  presentationSuppressed,
+  suppressed,
+} from "../services/notifications"
 import type { PopupProps } from "../types"
 
-const status = dnd((on) => (on === null ? "Unavailable" : on ? "Do Not Disturb" : "Enabled"))
+const status = createComputed(() => {
+  const manual = manualDnd()
+  if (manual === null) return "Unavailable"
+  if (presentationSuppressed()) return manual ? "Presentation mode + DND" : "Presentation mode"
+  return manual ? "Do Not Disturb" : "Enabled"
+})
 
 export function NotificationsButton({ popup, setPopup }: PopupProps) {
   return (
     <ToolButton
       name="notifications"
-      className={dnd((on) => (on === null ? "notifications unavailable" : "notifications"))}
-      label={dnd((on) => (on ? "󰪑" : "󰂜"))}
+      className={suppressed((on) => (on === null ? "notifications unavailable" : "notifications"))}
+      label={suppressed((on) => (on ? "󰪑" : "󰂜"))}
       tooltipText={status((state) => `Notifications · ${state}`)}
       popup={popup}
       setPopup={setPopup}
@@ -26,13 +38,13 @@ export function NotificationsContent() {
       <box
         orientation={Gtk.Orientation.VERTICAL}
         spacing={6}
-        sensitive={createComputed(() => dnd() !== null && !pending())}
+        sensitive={createComputed(() => manualDnd() !== null && !pending())}
       >
         <button
-          class={dnd((on) => (on ? "choice active" : "choice"))}
+          class={manualDnd((on) => (on ? "choice active" : "choice"))}
           onClicked={() => notificationAction("toggle")}
         >
-          <label label={dnd((on) => (on ? "Disable Do Not Disturb" : "Enable Do Not Disturb"))} />
+          <label label={manualDnd((on) => (on ? "Disable Do Not Disturb" : "Enable Do Not Disturb"))} />
         </button>
         <button onClicked={() => notificationAction("dismiss")}>
           <label label="Dismiss all notifications" />

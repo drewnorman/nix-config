@@ -1,5 +1,6 @@
 import { brightness } from "../services/hardware"
-import type { PopupProps, StatusJson } from "../types"
+import { managedGammastep } from "../services/session"
+import type { PopupProps } from "../types"
 import { ToolButton, Row } from "../components/Controls"
 import { command, run } from "../lib/commands"
 import { parseStatus } from "../lib/status"
@@ -12,9 +13,26 @@ export function DisplayButton({ popup, setPopup }: PopupProps) {
   return <ToolButton name="display" className="display" label="󰍹" popup={popup} setPopup={setPopup} />
 }
 
-export function DisplayContent() {
-  const gammastep = createPoll("{}", 10000, command("gammastep-status"))
+function GammastepStatus() {
+  const status = createPoll("{}", 10000, command("gammastep-status"))
+  return (
+    <Row
+      label="Gammastep"
+      value={status((raw) => {
+        const current = parseStatus(raw)
+        if (current.running === undefined) return "Unknown"
+        return [
+          current.running ? "Running" : "Stopped",
+          "Period: " + current.period,
+          "Temperature: " + current.temperature,
+          "Brightness: " + current.brightness,
+        ].join("\n")
+      })}
+    />
+  )
+}
 
+export function DisplayContent() {
   return (
     <box orientation={Gtk.Orientation.VERTICAL} spacing={8}>
       <label class="section-title" xalign={0} label="Brightness" />
@@ -26,28 +44,17 @@ export function DisplayContent() {
           void run(["brightnessctl", "set", `${Math.round(value * 100)}%`])
         }
       />
-      <With value={gammastep(parseStatus)}>
-        {(status: StatusJson) => (
-          <box orientation={Gtk.Orientation.VERTICAL} spacing={6}>
-            <Row
-              label="Gammastep"
-              value={
-                status.running === undefined
-                  ? "Unknown"
-                  : [
-                      status.running ? "Running" : "Stopped",
-                      "Period: " + status.period,
-                      "Temperature: " + status.temperature,
-                      "Brightness: " + status.brightness,
-                    ].join("\n")
-              }
-            />
-            <button onClicked={() => run(command("gammastep-toggle"))}>
-              <label label="Toggle Gammastep" />
-            </button>
-          </box>
-        )}
-      </With>
+      <box orientation={Gtk.Orientation.VERTICAL} spacing={6}>
+        <With value={managedGammastep}>
+          {(state) => (state === null ? <GammastepStatus /> : <Row label="Gammastep" value={state} />)}
+        </With>
+        <button
+          sensitive={managedGammastep((state) => state === null)}
+          onClicked={() => run(command("gammastep-toggle"))}
+        >
+          <label label="Toggle Gammastep" />
+        </button>
+      </box>
     </box>
   )
 }

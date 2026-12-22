@@ -8,7 +8,10 @@ import Gtk from "gi://Gtk?version=4.0"
 let online = true
 let awake = false
 let recording = false
+let presentation = "inactive"
 const historyUnit = "drew-clipboard.service"
+const presentationUnit = "drew-presentation.service"
+const gammastepUnit = "gammastep.service"
 const bus = Gio.DBus.session
 const network = "org.freedesktop.network1"
 const systemd = "org.freedesktop.systemd1"
@@ -43,10 +46,27 @@ serve(
   {
     Subscribe() {},
     Unsubscribe() {},
-    ListUnitsByPatterns(_, patterns) {
-      return [unit, historyUnit]
-        .filter((id) => patterns.includes(id) && (id === unit ? awake : recording))
-        .map((id) => [id, "test", "loaded", "active", "running", "", "/", 0, "", "/"])
+    ListUnitsByPatterns(states, patterns) {
+      const units = {
+        [unit]: awake ? "active" : "inactive",
+        [historyUnit]: recording ? "active" : "inactive",
+        [presentationUnit]: presentation,
+        [gammastepUnit]: presentation === "active" ? "inactive" : "active",
+      }
+      return Object.entries(units)
+        .filter(([id, state]) => patterns.includes(id) && (!states.length || states.includes(state)))
+        .map(([id, state]) => [
+          id,
+          "test",
+          "loaded",
+          state,
+          state === "active" ? "running" : "dead",
+          "",
+          "/",
+          0,
+          "",
+          "/",
+        ])
     },
   },
 )
@@ -141,16 +161,10 @@ export function requestHandler([cmd, name, value], reply) {
         .map((w) => w.get_tooltip_text())
       return reply(tips.length === 3 && new Set(tips).size === 1 ? tips[0] || "-" : "-")
     }
-    case "bell-width":
-      if (!button?.get_next_sibling()?.has_css_class("clipboard")) return reply("misplaced")
+    case "icon-width":
+      if (!button?.get_next_sibling()?.has_css_class(value)) return reply("misplaced")
       if (button.get_child().get_layout().get_unknown_glyphs_count()) return reply("missing glyph")
       return reply(String(button.get_width()))
-    case "clipboard-width": {
-      const clip = children(bar).find((w) => w.has_css_class("clipboard"))
-      if (!clip?.get_next_sibling()?.has_css_class("session")) return reply("misplaced")
-      if (clip.get_child().get_layout().get_unknown_glyphs_count()) return reply("missing glyph")
-      return reply(String(clip.get_width()))
-    }
     case "icon-color":
       return reply(button?.get_child().get_color().to_string() ?? "missing")
     case "icons":
@@ -209,15 +223,19 @@ export function requestHandler([cmd, name, value], reply) {
         new GLib.Variant("(sa{sv}as)", [network + ".Manager", {}, []]),
       )
       return reply("ok")
+    case "presentation":
     case "history":
-      recording = name === "on"
-      bus.emit_signal(
-        null,
-        "/org/freedesktop/systemd1/unit/drew_2dclipboard_2eservice",
-        "org.freedesktop.DBus.Properties",
-        "PropertiesChanged",
-        new GLib.Variant("(sa{sv}as)", [systemd + ".Unit", {}, []]),
-      )
+      if (cmd === "presentation") presentation = name
+      else recording = name === "on"
+      for (const service of cmd === "presentation" ? [presentationUnit, gammastepUnit] : [historyUnit]) {
+        bus.emit_signal(
+          null,
+          "/org/freedesktop/systemd1/unit/" + service.replaceAll("-", "_2d").replaceAll(".", "_2e"),
+          "org.freedesktop.DBus.Properties",
+          "PropertiesChanged",
+          new GLib.Variant("(sa{sv}as)", [systemd + ".Unit", {}, []]),
+        )
+      }
       return reply("ok")
     case "awake":
       awake = name === "on"
