@@ -10,7 +10,8 @@ if [[ $1 != inner ]]; then
   cp "$2" "$root/alacritty.toml"
   cp "$4" "$root/mako.conf"
   echo "export const tiledOpacity = $3" >"$root/ags/terminal-theme.ts"
-  cp "$dir/fixture.ts" "$root/ags/"
+  cp "$dir/fixture.ts" "$dir/tray.ts" "$root/ags/"
+  sed -i 's|from "gi://AstalTray"|from "../tray"|' "$root/ags/widgets/Tray.tsx"
   sed -i '1iimport { requestHandler } from "./fixture"
     /^app.start({/a\  requestHandler,' "$root/ags/app.tsx"
   # Exercise the real confirmation state, but never dispatch power commands.
@@ -115,7 +116,7 @@ includes() {
 open() { matches ok open "$1"; }
 triple='bar-HEADLESS-1 bar-HEADLESS-2 bar-HEADLESS-3'
 until_true matches "$triple" list
-until_true matches 42 count
+until_true matches 45 count
 until_true matches 7 focus
 timeout 20 python3 -B "$dir/terminals.py"
 kill "$terminal"
@@ -151,13 +152,13 @@ open clock
 until_true includes bar-popup-HEADLESS-1-clock list
 swaymsg -q output HEADLESS-1 disable
 until_true matches 'bar-HEADLESS-2 bar-HEADLESS-3' list
-until_true matches 28 count
+until_true matches 30 count
 swaymsg -q output HEADLESS-2 disable
 until_true matches 'bar-HEADLESS-3' list
-until_true matches 14 count
+until_true matches 15 count
 swaymsg -q 'output HEADLESS-1 enable; output HEADLESS-2 enable'
 until_true matches "$triple" list
-until_true matches 42 count
+until_true matches 45 count
 # The two controls must track independent defaults on every bar.
 open microphone
 until_true matches disabled slider microphone
@@ -377,13 +378,17 @@ until_true matches 'Notifications · Unavailable' tip notifications
 start_mako
 open notifications
 until_true matches "$triple" list
+# shellcheck disable=SC1091
+source "$dir/tray.sh"
+matches ok tray add
+until_true matches 3 tray bars
 for batch in {1..6}; do
   for _ in {1..5}; do
-    for panel in power performance notifications speaker microphone network clipboard clock; do open "$panel"; done
+    for panel in power performance notifications tray speaker microphone network clipboard clock; do open "$panel"; done
     open clock
   done
   until_true matches "$triple" list
-  until_true matches 42 count
+  until_true matches 45 count
   pss=$(request pss)
   [[ $pss =~ ^[0-9]+$ ]]
   echo "After $((batch * 5)) cycles, AGS PSS is $pss KiB"

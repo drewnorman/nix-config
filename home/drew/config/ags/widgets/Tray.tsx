@@ -1,7 +1,13 @@
 import { type Accessor, For, createBinding, onCleanup } from "ags"
 import AstalTray from "gi://AstalTray"
 import Gtk from "gi://Gtk?version=4.0"
+import { ToolButton } from "../components/Controls"
 import { closeAllPopups } from "../components/Popups"
+import type { PopupProps } from "../types"
+
+// Register as a tray host even when no monitor has the popup open.
+const items = createBinding(AstalTray.get_default(), "items")
+const hasItems = items((list) => list.length > 0)
 
 function TrayItem({ item }: { item: AstalTray.TrayItem }) {
   let button: Gtk.Button | null = null
@@ -53,9 +59,9 @@ function TrayItem({ item }: { item: AstalTray.TrayItem }) {
     const secondaryClick = Gtk.GestureClick.new()
     secondaryClick.set_button(3)
     secondaryClick.connect("pressed", () => {
-      closeAllPopups()
       if (!showMenu()) {
         item.secondary_activate(0, 0)
+        closeAllPopups()
       }
     })
     self.add_controller(secondaryClick)
@@ -72,9 +78,10 @@ function TrayItem({ item }: { item: AstalTray.TrayItem }) {
       class="tray-item"
       tooltipText={createBinding(item, "tooltipText")((tooltip) => tooltip || item.title || "Tray item")}
       onClicked={() => {
-        closeAllPopups()
+        // Keep the parent panel mounted while a menu is anchored to this button.
         if (!item.isMenu || !showMenu()) {
           item.activate(0, 0)
+          closeAllPopups()
         }
       }}
     >
@@ -86,15 +93,49 @@ function TrayItem({ item }: { item: AstalTray.TrayItem }) {
   )
 }
 
-export function Tray() {
-  const tray = AstalTray.get_default()
-  const items = createBinding(tray, "items")
-
+export function TrayButton({ popup, setPopup }: PopupProps) {
   return (
-    <box class="tray" spacing={0}>
-      <For each={items} id={(item) => item.itemId}>
-        {(item) => <TrayItem item={item} />}
-      </For>
-    </box>
+    <ToolButton
+      name="tray"
+      className="tray"
+      label="󱊖"
+      tooltipText="System tray"
+      visible={hasItems}
+      popup={popup}
+      setPopup={setPopup}
+    />
+  )
+}
+
+export function TrayContent() {
+  onCleanup(
+    items.subscribe(() => {
+      if (!items().length) closeAllPopups()
+    }),
+  )
+  return (
+    <Gtk.ScrolledWindow
+      class="tray-scroll"
+      propagateNaturalHeight
+      maxContentHeight={300}
+      hscrollbarPolicy={Gtk.PolicyType.NEVER}
+    >
+      <Gtk.FlowBox
+        class="tray-grid"
+        halign={Gtk.Align.START}
+        selectionMode={Gtk.SelectionMode.NONE}
+        maxChildrenPerLine={5}
+        columnSpacing={4}
+        rowSpacing={4}
+      >
+        <For each={items} id={(item) => item.itemId}>
+          {(item) => (
+            <Gtk.FlowBoxChild>
+              <TrayItem item={item} />
+            </Gtk.FlowBoxChild>
+          )}
+        </For>
+      </Gtk.FlowBox>
+    </Gtk.ScrolledWindow>
   )
 }

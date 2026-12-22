@@ -12,7 +12,7 @@ import {
 } from "./components/Popups"
 import type { PopupName } from "./types"
 import { Workspaces } from "./widgets/Workspaces"
-import { Tray } from "./widgets/Tray"
+import { TrayButton, TrayContent } from "./widgets/Tray"
 import { Clock, ClockContent } from "./widgets/Clock"
 import { MicrophoneButton, MicrophoneContent, SpeakerButton, SpeakerContent } from "./widgets/Audio"
 import { BluetoothButton, BluetoothContent } from "./widgets/Bluetooth"
@@ -38,6 +38,7 @@ const monitorName = (monitor: Gdk.Monitor) => {
 
 const panels = {
   clock: ClockContent,
+  tray: TrayContent,
   speaker: SpeakerContent,
   microphone: MicrophoneContent,
   bluetooth: BluetoothContent,
@@ -132,7 +133,7 @@ export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
             <Clock popup={popup} setPopup={setActivePopup} />
           </box>
           <box $type="end" class="right" spacing={0}>
-            <Tray />
+            <TrayButton popup={popup} setPopup={setActivePopup} />
             <NetworkButton popup={popup} setPopup={setActivePopup} />
             <TailscaleButton popup={popup} setPopup={setActivePopup} />
             <BluetoothButton popup={popup} setPopup={setActivePopup} />

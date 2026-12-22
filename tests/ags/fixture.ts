@@ -1,4 +1,5 @@
 // Imported only into the temporary test copy of the application.
+import { trayRequest } from "./tray"
 import app from "ags/gtk4/app"
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
@@ -105,6 +106,8 @@ export function requestHandler([cmd, name, value], reply) {
           .sort()
           .join(" "),
       )
+    case "tray":
+      return reply(trayRequest(name, windows, children))
     case "count":
       return reply(String(windows.length))
     case "open":

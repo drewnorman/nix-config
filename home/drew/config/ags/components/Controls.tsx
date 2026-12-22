@@ -6,6 +6,7 @@ export function ToolButton({
   className,
   label,
   tooltipText,
+  visible = true,
   popup,
   setPopup,
 }: {
@@ -13,11 +14,13 @@ export function ToolButton({
   className?: string | Accessor<string>
   label: string | Accessor<string>
   tooltipText?: string | Accessor<string>
+  visible?: boolean | Accessor<boolean>
   popup: Accessor<PopupName>
   setPopup: (popup: PopupName) => void
 }) {
   return (
     <button
+      visible={visible}
       tooltipText={tooltipText}
       class={createComputed(() => {
         const style = typeof className === "function" ? className() : className

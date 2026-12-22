@@ -54,6 +54,7 @@ export type SwayState = {
 export type PopupName =
   | ""
   | "clock"
+  | "tray"
   | "network"
   | "tailscale"
   | "bluetooth"
