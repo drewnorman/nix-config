@@ -106,6 +106,8 @@ flock -n drew-clipboard.lock true
 bash "$scripts/gammastep-status.sh" | jq -e '.running and .temperature=="4400K" and .period=="Night" and .brightness=="0.80"'
 bash "$scripts/gammastep-toggle.sh"
 grep -q 'stop gammastep.service' systemctl.log
+if flock "$scratch/drew-presentation.lock" bash "$scripts/gammastep-toggle.sh"; then exit 1; fi
+test "$(grep -c 'stop gammastep.service' systemctl.log)" -eq 1
 
 # Fake session sockets and record commands without talking to the desktop.
 export HOME="$scratch" XDG_STATE_HOME="$scratch/state"
