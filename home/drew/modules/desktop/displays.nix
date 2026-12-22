@@ -1,4 +1,5 @@
 {
+  config,
   displayLayout,
   lib,
   osConfig,
@@ -9,6 +10,7 @@
 
 let
   templates = osConfig.sops.templates;
+  gammastepConfigured = templates ? "gammastep.ini";
   profiles = templates ? "display-profiles.conf";
   selector = d: if profiles && d ? serialKey then ''"$display_${d.serialKey}"'' else d.name;
   # LogFilterPatterns is system-only. Keep the daemon as the main process
@@ -93,11 +95,13 @@ in
   systemd.user.services.kanshi.Service.ExecStart = lib.mkIf profiles (
     lib.mkForce [ (toString kanshi) ]
   );
-  services.gammastep = {
+  services.gammastep = lib.mkIf gammastepConfigured {
     enable = true;
+    # Verbose output includes the location.
+    enableVerboseLogging = false;
     provider = "manual";
-    latitude = "0.0";
-    longitude = "0.0";
+    latitude = osConfig.sops.placeholder.gammastep-latitude;
+    longitude = osConfig.sops.placeholder.gammastep-longitude;
     temperature = {
       day = 5200;
       night = 4400;
@@ -120,6 +124,11 @@ in
     }
   ];
   xdg.configFile = {
+    # Keep the service and status helper on Home Manager's standard path.
+    # The host renders these settings with the coordinates at activation.
+    "gammastep/config.ini" = lib.mkIf gammastepConfigured {
+      source = lib.mkForce (config.lib.file.mkOutOfStoreSymlink templates."gammastep.ini".path);
+    };
     "sway/config.local".text = lib.concatLines (includes ++ assignments);
     "sway/wallpapers.conf".text = lib.concatLines backgrounds;
   };
