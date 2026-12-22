@@ -174,6 +174,14 @@ until_true matches right alignment clipboard 2
 open clock
 until_true includes bar-popup-HEADLESS-1-clock list
 until_true matches right alignment clock
+until_true includes ":" calendar clock
+initial_time=$(request calendar clock)
+clock_advanced() {
+  local current
+  current=$(request calendar clock)
+  [[ $current =~ ^[0-9]{2}:[0-9]{2}:[0-9]{2}$ && $current != "$initial_time" ]]
+}
+until_true clock_advanced
 swaymsg -q output HEADLESS-1 disable
 until_true matches 'bar-HEADLESS-2 bar-HEADLESS-3' list
 until_true matches 32 count

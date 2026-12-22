@@ -148,6 +148,23 @@ export function requestHandler([cmd, name, value, widthRequest], reply) {
           : "wrong order",
       )
     }
+    case "calendar": {
+      const widgets = children(popup)
+      const calendar = widgets.find((w) => w instanceof Gtk.Calendar)
+      if (!calendar?.get_mapped()) return reply("unmapped")
+      const arrows = children(calendar).filter((w) => w instanceof Gtk.Button)
+      if (arrows.length !== 4 || arrows.some((b) => b.get_width() > 28 || b.get_width() < 20))
+        return reply("wrong navigation size")
+      const text = (key) => widgets.find((w) => w.has_css_class(key))?.get_label()
+      const time = text("clock-time")
+      if (
+        !/^\d\d:\d\d:\d\d$/.test(time) ||
+        !/ · UTC[+-]\d\d:\d\d$/.test(text("clock-zone")) ||
+        !/^Week \d\d$/.test(text("clock-week"))
+      )
+        return reply("wrong clock details")
+      return reply(time)
+    }
     case "widen":
       popup.get_child().set_size_request(Number(widthRequest), -1)
       return reply("ok")
