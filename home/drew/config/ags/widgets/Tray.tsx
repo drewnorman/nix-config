@@ -99,7 +99,7 @@ export function TrayButton({ popup, setPopup }: PopupProps) {
       name="tray"
       className="tray"
       label="󱊖"
-      tooltipText="System tray"
+      tooltipText={items((list) => `System tray · ${list.length} ${list.length === 1 ? "item" : "items"}`)}
       visible={hasItems}
       popup={popup}
       setPopup={setPopup}

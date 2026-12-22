@@ -11,6 +11,10 @@ export function PowerButton({ popup, setPopup }: PopupProps) {
       name="power"
       className="power"
       label={power((p) => p.icon)}
+      tooltipText={power(
+        (p) =>
+          `Power · ${p.source} · ${p.capacity === "Unavailable" ? "Battery unavailable" : p.capacity + " · " + p.status}`,
+      )}
       popup={popup}
       setPopup={setPopup}
     />

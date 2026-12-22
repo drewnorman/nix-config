@@ -11,7 +11,7 @@ export function SessionButton({ popup, setPopup }: PopupProps) {
       name="session"
       className="session"
       label="󰍃"
-      tooltipText="Session"
+      tooltipText={awake((on) => `Session · Keep awake ${on === null ? "unavailable" : on ? "on" : "off"}`)}
       popup={popup}
       setPopup={setPopup}
     />

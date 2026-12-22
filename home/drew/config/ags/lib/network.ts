@@ -7,7 +7,9 @@ export function linkStatus(raw: string) {
     (link) =>
       !link.Kind && link.OperationalState === "routable" && (link.Type === "ether" || link.Type === "wlan"),
   )
-  const icon = active.some((link) => link.Type === "ether") ? "󰈀" : active.length ? "󰤨" : "󰤭"
+  const wired = active.some((link) => link.Type === "ether")
+  const medium = wired ? "Ethernet" : active.length ? "Wi-Fi" : "Disconnected"
+  const icon = wired ? "󰈀" : active.length ? "󰤨" : "󰤭"
   const status = active
     .map((link) => {
       const addresses = Array.isArray(link.Addresses)
@@ -19,7 +21,7 @@ export function linkStatus(raw: string) {
       return [link.Name, ...addresses].join(" ")
     })
     .join("\n")
-  return { icon, status: status || "Disconnected" }
+  return { icon, medium, status: status || "Disconnected" }
 }
 
 const station = "net.connman.iwd.Station"

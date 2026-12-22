@@ -3,6 +3,7 @@ import { displays } from "./display-layout"
 import app from "ags/gtk4/app"
 import Astal from "gi://Astal?version=4.0"
 import Gdk from "gi://Gdk?version=4.0"
+import type Gtk from "gi://Gtk?version=4.0"
 import {
   anyPopupOpen,
   setAnyPopupOpen,
@@ -60,14 +61,14 @@ export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
   const { TOP, LEFT, RIGHT } = Astal.WindowAnchor
   const connector = monitorName(gdkmonitor)
   const [popup, setPopup] = createState<PopupName>("")
-  const setActivePopup = (active: PopupName) => {
-    if (active !== "") {
-      closeAllPopups()
-    }
+  let trigger: Gtk.Button | null = null
+  const setActivePopup = (active: PopupName, button?: Gtk.Button) => {
+    if (active !== "") closeAllPopups()
+    trigger = active ? (button ?? null) : null
     setPopup(active)
     setAnyPopupOpen(active !== "")
   }
-  const closePopup = () => setPopup("")
+  const closePopup = () => setActivePopup("")
 
   closePopupCallbacks.add(closePopup)
 
@@ -87,6 +88,7 @@ export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
       popup,
       connector,
       gdkmonitor,
+      getTrigger: () => trigger,
       render: panels[name],
       register: (window) => popupWins.push(window),
     })
@@ -131,23 +133,21 @@ export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
           <box $type="start" class="left" spacing={0}>
             <Workspaces connector={connector} />
           </box>
-          <box $type="center" class="center">
-            <Clock popup={popup} setPopup={setActivePopup} />
-          </box>
           <box $type="end" class="right" spacing={0}>
             <TrayButton popup={popup} setPopup={setActivePopup} />
-            <NetworkButton popup={popup} setPopup={setActivePopup} />
+            <ClipboardButton popup={popup} setPopup={setActivePopup} />
+            <NotificationsButton popup={popup} setPopup={setActivePopup} />
             <PresentationButton popup={popup} setPopup={setActivePopup} />
             <TailscaleButton popup={popup} setPopup={setActivePopup} />
-            <BluetoothButton popup={popup} setPopup={setActivePopup} />
-            <SpeakerButton popup={popup} setPopup={setActivePopup} />
+            <NetworkButton popup={popup} setPopup={setActivePopup} />
             <MicrophoneButton popup={popup} setPopup={setActivePopup} />
+            <SpeakerButton popup={popup} setPopup={setActivePopup} />
+            <BluetoothButton popup={popup} setPopup={setActivePopup} />
             <DisplayButton popup={popup} setPopup={setActivePopup} />
             <PerformanceButton popup={popup} setPopup={setActivePopup} />
-            <NotificationsButton popup={popup} setPopup={setActivePopup} />
-            <ClipboardButton popup={popup} setPopup={setActivePopup} />
             <SessionButton popup={popup} setPopup={setActivePopup} />
             <PowerButton popup={popup} setPopup={setActivePopup} />
+            <Clock popup={popup} setPopup={setActivePopup} />
           </box>
         </centerbox>
       </window>

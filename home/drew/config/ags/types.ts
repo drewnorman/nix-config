@@ -1,4 +1,5 @@
 import type { Accessor } from "ags"
+import type Gtk from "gi://Gtk?version=4.0"
 
 export type StatusJson = {
   running?: boolean
@@ -70,5 +71,5 @@ export type PopupName =
 
 export type PopupProps = {
   popup: Accessor<PopupName>
-  setPopup: (popup: PopupName) => void
+  setPopup: (popup: PopupName, button?: Gtk.Button) => void
 }
