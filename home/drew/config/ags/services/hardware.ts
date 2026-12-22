@@ -39,15 +39,11 @@ function powerState() {
   const dir = "/sys/class/power_supply/"
   const ac = read(dir + "AC/online")
   const capacity = read(dir + "BAT0/capacity")
-  const status = read(dir + "BAT0/status") || "Unavailable"
   return {
     icon: batteryIcon(ac, capacity),
-    ac: ac === "1" ? "connected" : ac === "0" ? "disconnected" : "Unavailable",
-    details:
-      "Status: " +
-      status +
-      "\nCapacity: " +
-      (/^\d+$/.test(capacity) && Number(capacity) <= 100 ? capacity + "%" : "Unavailable"),
+    source: ac === "1" ? "AC" : ac === "0" ? "Battery" : "Unavailable",
+    capacity: /^\d+$/.test(capacity) && Number(capacity) <= 100 ? capacity + "%" : "Unavailable",
+    status: read(dir + "BAT0/status") || "Unavailable",
   }
 }
 export const [power, setPower] = createState(powerState())

@@ -1,3 +1,4 @@
+import "./power"
 import assert from "node:assert/strict"
 import { workspaceSlots, workspaceKey, swayEvent } from "../../home/drew/config/ags/lib/workspaces"
 import { terminalModes } from "../../home/drew/config/ags/lib/terminals"
