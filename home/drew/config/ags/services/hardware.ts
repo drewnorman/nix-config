@@ -64,7 +64,7 @@ function updateBrightness() {
   setBrightness(max > 0 && /^\d+$/.test(level) && Number(level) <= max ? Number(level) / max : null)
 }
 
-export const [clockTime, setClockTime] = createState("")
+export const [clockTime, setClockTime] = createState(GLib.DateTime.new_now_local())
 export function startHardware() {
   const devices = GUdev.Client.new(["power_supply", "backlight"])
   const change = devices.connect("uevent", (_, _action, device) => {
@@ -73,7 +73,7 @@ export function startHardware() {
   })
   let timer: ReturnType<typeof setTimeout> | undefined
   function tick() {
-    setClockTime(GLib.DateTime.new_now_local().format("%H:%M")!)
+    setClockTime(GLib.DateTime.new_now_local())
     timer = setTimeout(tick, 60000 - (Date.now() % 60000))
   }
   function refresh() {

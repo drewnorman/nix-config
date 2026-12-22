@@ -137,9 +137,12 @@ export function requestHandler([cmd, name, value, widthRequest], reply) {
     case "toolbar": {
       const tools = children(bar).filter((w) => w.has_css_class("tool"))
       const clock = tools.at(-1)
-      if (!/^\d\d:\d\d$/.test(clock.get_child().get_label())) return reply("wrong time format")
-      if (tools.slice(0, -1).some((w) => w.get_allocated_width() !== 34)) return reply("wrong spacing")
-      if (tools.some((w) => !/^[A-Z][^·]+ · \S/.test(w.get_tooltip_text() ?? "")))
+      const face = clock.get_child()
+      if (!(face instanceof Gtk.DrawingArea) || !face.get_mapped()) return reply("missing clock face")
+      if (clock.get_tooltip_text() !== GLib.DateTime.new_now_local().format("%H:%M · %A, %B %-d"))
+        return reply("wrong clock tooltip")
+      if (tools.some((w) => w.get_allocated_width() !== 34)) return reply("wrong spacing")
+      if (tools.slice(0, -1).some((w) => !/^[A-Z][^·]+ · \S/.test(w.get_tooltip_text() ?? "")))
         return reply("missing tooltip")
       const order = name.split(",")
       return reply(

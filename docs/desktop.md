@@ -118,8 +118,9 @@ Network, Microphone, Speaker, Bluetooth, Display, Performance, Session, Power
 and Clock. Hover over a control for its name and status or available actions.
 
 - Open Tray for application icons and right-click an item for its menu.
-- Click the 24-hour clock for local time with seconds, the time zone and UTC
-  offset, today's date, the ISO week number and a browsable calendar.
+- The analog clock updates each minute. Hover for the exact 24-hour time and
+  date. Click for local time with seconds, the time zone and UTC offset,
+  today's date, the ISO week number and a browsable calendar.
 - Network shows link and Wi-Fi status and can scan. Bluetooth lists connected
   devices. Tailscale can connect or disconnect the workstation.
 - Microphone and Speaker independently select defaults, adjust levels and

@@ -6,6 +6,7 @@ export function ToolButton({
   name,
   className,
   label,
+  children,
   tooltipText,
   visible = true,
   popup,
@@ -13,10 +14,9 @@ export function ToolButton({
 }: PopupProps & {
   name: PopupName
   className?: string | Accessor<string>
-  label: string | Accessor<string>
   tooltipText: string | Accessor<string>
   visible?: boolean | Accessor<boolean>
-}) {
+} & ({ label: string | Accessor<string>; children?: never } | { children: JSX.Element; label?: never })) {
   return (
     <button
       visible={visible}
@@ -27,7 +27,7 @@ export function ToolButton({
       })}
       onClicked={(button: Gtk.Button) => setPopup(popup() === name ? "" : name, button)}
     >
-      <label label={label} />
+      {children ?? <label label={label} />}
     </button>
   )
 }

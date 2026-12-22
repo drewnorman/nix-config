@@ -73,10 +73,6 @@ menubutton > button:hover {
   padding: 0 3px;
 }
 
-.clock {
-  font-weight: 500;
-}
-
 .presentation.warning,
 .popover label.warning {
   color: @dangerForeground@;
