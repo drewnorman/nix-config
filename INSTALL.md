@@ -29,6 +29,8 @@ Do not use these device paths on a different layout or format the shared ESP.
 ```bash
 lsblk -o NAME,SIZE,TYPE,FSTYPE,UUID,MOUNTPOINTS
 ls -la /mnt
+read -r -p 'Verified LUKS UUID: ' luks_uuid
+read -r -p 'Verified ESP UUID: ' esp_uuid
 ```
 
 **Unlock and activate** only if needed. These operations change the
@@ -36,7 +38,7 @@ installer's device mappings. Confirm that `vg` belongs to the intended
 decrypted device and that the NixOS filesystem is offline before mounting it.
 
 ```bash
-cryptsetup open /dev/disk/by-uuid/00000000-0000-0000-0000-000000000000 crypted
+cryptsetup open "/dev/disk/by-uuid/${luks_uuid:?}" crypted
 vgchange -ay vg
 lvs -o vg_name,lv_name,lv_size,devices
 lsblk -o NAME,SIZE,TYPE,FSTYPE,UUID,MOUNTPOINTS
@@ -96,7 +98,7 @@ mount -o subvol=root,compress=zstd,noatime /dev/vg/nixos /mnt
 mkdir -p /mnt/{boot,nix,persist}
 mount -o subvol=nix,compress=zstd,noatime /dev/vg/nixos /mnt/nix
 mount -o subvol=persist,compress=zstd,noatime /dev/vg/nixos /mnt/persist
-mount -o fmask=0077,dmask=0077 /dev/disk/by-uuid/0000-0000 /mnt/boot
+mount -o fmask=0077,dmask=0077 "/dev/disk/by-uuid/${esp_uuid:?}" /mnt/boot
 swapon /dev/vg/nixos-swap
 findmnt -R /mnt -o TARGET,SOURCE,FSTYPE,FSROOT
 ```
@@ -200,6 +202,8 @@ Check for errors before shutting down the installer and booting from disk.
 The first boot replaces the ephemeral root. Keep a recoverable copy of the
 exact revision and any recipient changes. On the installed system, keep the
 checkout at `~/code/personal/nix-config` for the editor and development shells.
+Restore [private development settings](docs/private-development.md#fresh-installation-or-manual-recovery)
+before relying on Git, SSH or the project launcher.
 
 ### First boot checks
 
@@ -236,10 +240,13 @@ before the root mount. From the checkout, run `just persistence-audit` and
 **Changes the LUKS header.** Only enroll a device if required, after
 confirming the exact LUKS target and a working independent recovery
 passphrase. Keep that passphrase. This step is separate from PAM U2F
-and OpenPGP enrollment.
+and OpenPGP enrollment. In Bash, inspect the installed system again and
+compare the identifier with the hardware configuration before enrollment.
 
-```sh
-sudo systemd-cryptenroll --fido2-device=auto /dev/disk/by-uuid/00000000-0000-0000-0000-000000000000
+```bash
+lsblk -o NAME,SIZE,TYPE,FSTYPE,UUID,MOUNTPOINTS
+read -r -p 'Verified LUKS UUID: ' luks_uuid
+sudo systemd-cryptenroll --fido2-device=auto "/dev/disk/by-uuid/${luks_uuid:?}"
 ```
 
 ### Recovering an interrupted root rollback
