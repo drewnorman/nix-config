@@ -25,14 +25,18 @@ before relying on this setup.
 
 ## Enable the host
 
-Apply the NixOS configuration:
+[The host module](../modules/nixos/whonix-kvm.nix) enables KVM tooling and
+selects the user session. It does not import or upgrade guests. Only if the
+module is newly enabled, activate the system from the repository in your own
+terminal (requires elevation).
 
 ```sh
 just switch
 ```
 
-Log out and back in after the first rebuild so the new `kvm` and `libvirtd`
-group memberships take effect. Confirm KVM and the user libvirt connection:
+If group memberships changed, save work and log out and back in to acquire
+`kvm` and `libvirtd`. Check KVM access and the user connection. The latter
+may start the session daemon.
 
 ```sh
 test -r /dev/kvm && test -w /dev/kvm
@@ -45,94 +49,107 @@ firewall exception.
 
 ## Download and verify
 
-The current stable release when this guide was written is `18.2.1.9`. Before
-installing, compare `whonix_version` below with the stable LXQt version on the
-[official KVM download page](https://www.whonix.org/wiki/KVM#Download_Whonix).
-Update the value if a newer stable version is listed.
+For a **fresh import only**, start `bash` from Fish. Stay in that Bash shell
+through the import. Run one block at a time and stop on any failure. Create
+a private staging directory and note its printed path.
 
-Use a new staging directory so filename globs cannot select an older download:
-
-```sh
-install -d -m 700 ~/downloads/whonix-import
-cd ~/downloads/whonix-import
-
-whonix_version=18.2.1.9
-whonix_archive="Whonix-LXQt-${whonix_version}.Intel_AMD64.qcow2.libvirt.xz"
-whonix_url="https://www.whonix.org/download/libvirt/${whonix_version}"
-
-curl --fail --location --remote-name "${whonix_url}/${whonix_archive}"
-curl --fail --location --remote-name "${whonix_url}/${whonix_archive}.sha512sums"
-curl --fail --location --remote-name "${whonix_url}/${whonix_archive}.sha512sums.sig"
-curl --fail --location --output derivative.pub https://www.whonix.org/keys/derivative.pub
+```bash
+stage=$(mktemp -d "$HOME/downloads/whonix-import.XXXXXXXX") && cd "$stage" && pwd
 ```
 
-Verify the signature on the checksum file, then verify the archive itself:
-
-```sh
-signify -V -p derivative.pub -m "${whonix_archive}.sha512sums"
-sha512sum -c "${whonix_archive}.sha512sums"
-```
-
-Both commands must succeed. Do not continue after a signature or checksum
-failure. See Whonix's [image verification guide](https://www.whonix.org/wiki/Verify_the_images)
-for key-verification considerations and alternative OpenPGP instructions.
+Save the current stable LXQt KVM archive from the
+[official KVM download page](https://www.whonix.org/wiki/KVM#Download_Whonix)
+and its matching verification files there. Follow the upstream
+[image verification guide](https://www.whonix.org/wiki/Verify_the_images)
+to authenticate the signing key and verify this exact archive with OpenPGP
+or Signify. For Signify, verify the signature on the checksum file first,
+then check the archive against that file. Stop if the expected archive is
+missing from the successful checks or the key cannot be authenticated.
 
 ## Extract and import
 
-GNU tar's `-S` option preserves the qcow2 sparse files:
+Extract only the verified archive. GNU tar's `-S` preserves sparse files.
+Read the binary license before deciding whether to proceed.
 
-```sh
-tar -xSvf "$whonix_archive"
+```bash
+(
+  set -eu
+  shopt -s nullglob
+  archive=(Whonix-LXQt-*.libvirt.xz)
+  [[ ${#archive[@]} == 1 ]]
+  tar -xSvf "${archive[0]}"
+  more WHONIX_BINARY_LICENSE_AGREEMENT
+)
 ```
 
-Read the extracted binary license. Continue only if you accept it:
+Continue only if you accept the license. Inspect both supplied XML files
+without editing them and check the existing user domains and storage pools.
 
-```sh
-more WHONIX_BINARY_LICENSE_AGREEMENT
+```bash
 touch WHONIX_BINARY_LICENSE_AGREEMENT_accepted
-```
-
-Do not edit the supplied XML. Define both machines in the user session:
-
-```sh
-virsh -c qemu:///session define Whonix-Gateway*.xml
-virsh -c qemu:///session define Whonix-Workstation*.xml
-```
-
-Install the images without replacing an existing Whonix installation:
-
-```sh
-install -d -m 700 ~/.local/share/images
-test ! -e ~/.local/share/images/Whonix-Gateway.qcow2
-test ! -e ~/.local/share/images/Whonix-Workstation.qcow2
-mv Whonix-Gateway*.qcow2 ~/.local/share/images/Whonix-Gateway.qcow2
-mv Whonix-Workstation*.qcow2 ~/.local/share/images/Whonix-Workstation.qcow2
-```
-
-The supplied XML refers to a storage pool named `default`. Confirm that this
-pool points to `~/.local/share/images`:
-
-```sh
+less Whonix-Gateway*.xml Whonix-Workstation*.xml
+virsh -c qemu:///session list --all
 virsh -c qemu:///session pool-list --all
-virsh -c qemu:///session pool-dumpxml default
 ```
 
-If no `default` pool exists, create it:
+Confirm the domain names are `Whonix-Gateway` and `Whonix-Workstation`, each
+using its matching `.qcow2` volume in the `default` pool. Check the isolation
+settings below. Stop if the templates differ, either guest already exists or
+you find a previous import. Never repoint a pool used by other guests.
 
-```sh
-virsh -c qemu:///session pool-define-as default dir --target "$HOME/.local/share/images"
-virsh -c qemu:///session pool-start default
-virsh -c qemu:///session pool-autostart default
+The [upstream image directory](https://www.whonix.org/wiki/KVM#Image_File_Installation)
+is `~/.local/share/libvirt/images`. This host also persists the older
+`~/.local/share/images`. Use the existing pool's target. If there is no
+`default` pool, the block below creates one at the upstream path.
+
+**This block changes persistent VM storage and definitions.** Run the whole
+subshell together. It checks both guests and both locations before importing.
+If a step fails, inspect the staged files, pool and domains before proceeding.
+A partial import is possible. Do not delete existing images or rerun blindly.
+
+```bash
+(
+  set -euo pipefail
+  shopt -s nullglob
+  session() { virsh -c qemu:///session "$@"; }
+  [[ $PWD == "$stage" && -f WHONIX_BINARY_LICENSE_AGREEMENT_accepted ]]
+  domains=$(session list --all --name)
+  pools=$(session pool-list --all --name)
+  images="$HOME/.local/share/libvirt/images"
+  legacy="$HOME/.local/share/images"
+  for guest in Whonix-Gateway Whonix-Workstation; do
+    if grep -Fxq "$guest" <<< "$domains"; then echo "Already defined: $guest" >&2; exit 1; fi
+    xml=("$guest"*.xml)
+    disk=("$guest"*.qcow2)
+    [[ ${#xml[@]} == 1 && ${#disk[@]} == 1 ]]
+    for dir in "$images" "$legacy"; do
+      [[ ! -e "$dir/$guest.qcow2" && ! -L "$dir/$guest.qcow2" ]]
+    done
+  done
+  if grep -Fxq default <<< "$pools"; then
+    target=$(session pool-dumpxml default --xpath '/pool[@type="dir"]/target/path/text()')
+    [[ $target == "$images" || $target == "$legacy" ]]
+    images=$target
+    active=$(session pool-list --name)
+    grep -Fxq default <<< "$active"
+  else
+    mkdir -p -m 700 "$images"
+    session pool-define-as default dir --target "$images"
+    session pool-start default
+    session pool-autostart default
+  fi
+  for guest in Whonix-Gateway Whonix-Workstation; do
+    mv -T --update=none-fail -- "$guest"*.qcow2 "$images/$guest.qcow2"
+  done
+  session pool-refresh default
+  session define Whonix-Gateway*.xml
+  session define Whonix-Workstation*.xml
+)
 ```
 
-If an existing pool points elsewhere, resolve that discrepancy before booting;
-do not replace a pool used by other VMs. Refresh the pool after moving images:
-
-```sh
-virsh -c qemu:///session pool-refresh default
-```
-
-Inspect the effective configuration before first boot:
+An existing pool must be active. Inspect `virsh -c qemu:///session pool-dumpxml default`
+before deciding whether to start an inactive pool. After a successful import,
+exit Bash and inspect the effective configuration before first boot.
 
 ```sh
 virsh -c qemu:///session dumpxml Whonix-Gateway | rg 'interface|backend|clipboard|filetransfer|filesystem|redirdev|codec'
@@ -162,14 +179,20 @@ Keep the Gateway running while updating the Workstation. After updates finish,
 reboot into `PERSISTENT Mode | USER Session | daily activities`.
 
 Run `systemcheck` in the Workstation and confirm that its browser reports a Tor
-exit address. Never use
-the host browser as though it were routed through Whonix; only applications in
-the Workstation use the Gateway.
+exit address. Only applications in the Workstation use the Gateway. The host
+browser still uses the host network.
 
 Shut down the Workstation before the Gateway:
 
 ```sh
 virsh -c qemu:///session shutdown Whonix-Workstation
+virsh -c qemu:///session domstate Whonix-Workstation
+```
+
+Shutdown is asynchronous. Repeat the state check until it reports `shut off`
+before requesting Gateway shutdown.
+
+```sh
 virsh -c qemu:///session shutdown Whonix-Gateway
 ```
 
