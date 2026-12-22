@@ -5,8 +5,15 @@ notify() {
   notify-send -t 3000 "AirPods Pro 3 $1" || true
 }
 
+if [[ ! -f ${AIRPODS_ADDRESS_FILE:-} ]] || ! address=$(<"$AIRPODS_ADDRESS_FILE") ||
+  [[ ! $address =~ ^([[:xdigit:]]{2}:){5}[[:xdigit:]]{2}$ ]]; then
+  notify 'device configuration unavailable.'
+  exit 1
+fi
+address=${address^^}
+
 airpods_sink() {
-  local prefix="bluez_output.${AIRPODS_ADDRESS//:/_}"
+  local prefix="bluez_output.${address//:/_}"
   timeout 1 pactl list short sinks | awk -v prefix="$prefix" '$2 == prefix || index($2, prefix ".") == 1 {print $2; exit}'
 }
 
@@ -43,9 +50,10 @@ connect)
   failure='connected, but the audio output could not be selected.'
   # A2DP can be ready long before BlueZ finishes negotiating LE.
   if [[ -z $(airpods_sink) ]]; then
-    if bluetoothctl power on; then
+    # BlueZ prints device addresses to both output streams.
+    if bluetoothctl power on >/dev/null 2>&1; then
       trap stop_connect_client EXIT
-      timeout -k 2 50 bluetoothctl connect "$AIRPODS_ADDRESS" &
+      timeout -k 2 50 bluetoothctl connect "$address" >/dev/null 2>&1 &
       connect_pid=$!
     else
       failure='failed to connect.'
@@ -58,7 +66,7 @@ connect)
   notify 'connected.'
   ;;
 disconnect)
-  if ! bluetoothctl disconnect "$AIRPODS_ADDRESS"; then
+  if ! bluetoothctl disconnect "$address" >/dev/null 2>&1; then
     notify 'failed to disconnect.'
     exit 1
   fi

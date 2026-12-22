@@ -7,7 +7,7 @@ trap 'rm -rf "$scratch"' EXIT
 cd "$scratch"
 export REAL_SLEEP
 REAL_SLEEP=$(command -v sleep)
-export PATH="$scratch:$PATH" AIRPODS_ADDRESS=AB:CD XDG_RUNTIME_DIR="$scratch" SWAYSOCK="$scratch/sway-ipc.test.sock"
+export PATH="$scratch:$PATH" AIRPODS_ADDRESS_FILE="$scratch/address" XDG_RUNTIME_DIR="$scratch" SWAYSOCK="$scratch/sway-ipc.test.sock"
 printf '#!%s\n' "$BASH" >mock
 cat >>mock <<'MOCK'
 set -eu
@@ -18,6 +18,8 @@ case "${0##*/}" in
   swaylock)
     if flock -n "$XDG_RUNTIME_DIR/drew-clipboard.lock" true; then exit 1; fi ;;
   bluetoothctl)
+    echo "device $2"
+    echo "device $2" >&2
     if [[ $1 == connect && -v SLOW_CONNECT ]]; then
       echo "$$" >pending-connect
       exec "$REAL_SLEEP" 15
@@ -28,25 +30,43 @@ case "${0##*/}" in
   pactl)
     case "$1" in
       list)
-        echo '1 bluez_output.AB_CD_EF.1'
+        echo "1 ${fixture_sink}_01.1"
         if [[ -v SLOW_CONNECT && ! -s pending-connect ]]; then exit 0; fi
         if [[ $(grep -c '^list ' pactl.log) -ge ${READY_AFTER:-3} ]]; then
-          echo '2 bluez_output.AB_CD.1'
+          echo "2 $fixture_sink.1"
         fi ;;
       set-default-sink) echo "$2" >default-sink ;;
       get-default-sink)
         if [[ -v STUCK ]]; then echo speaker; else cat default-sink; fi ;;
     esac ;;
-  gammastep) printf 'Notice: Period: Night\nNotice: Color temperature: 4400K\nNotice: Brightness: 0.80\n' ;;
+  gammastep)
+    printf 'Notice: Location: private-location\nNotice: Period: Night\nNotice: Color temperature: 4400K\nNotice: Brightness: 0.80\n' >&2 ;;
 esac
 MOCK
 chmod +x mock
 for cmd in bluetoothctl notify-send sleep pactl swaymsg swaylock gammastep systemctl; do ln -s mock "$cmd"; done
 
-ACTION=connect bash "$scripts/airpods.sh"
-grep -qx 'connect AB:CD' bluetoothctl.log
-grep -qx 'set-default-sink bluez_output.AB_CD.1' pactl.log
-ACTION=disconnect bash "$scripts/airpods.sh"
+# Missing, malformed and multi-line values must not reach BlueZ or PulseAudio.
+printf -v fixture '02:%02X:%02X:%02X:%02X:%02X' 0 0 0 0 171
+export fixture_sink="bluez_output.${fixture//:/_}"
+if ACTION=connect bash "$scripts/airpods.sh"; then exit 1; fi
+for invalid in '' 'bad-address' "$fixture"$'\nextra'; do
+  printf '%s\n' "$invalid" >address
+  if ACTION=disconnect bash "$scripts/airpods.sh" >output 2>&1; then exit 1; fi
+  test ! -s output
+done
+test ! -e bluetoothctl.log
+test ! -e pactl.log
+if grep -Fq "$fixture" notify-send.log; then exit 1; fi
+
+printf '%s' "${fixture,,}" >address
+ACTION=connect bash "$scripts/airpods.sh" >output 2>&1
+test ! -s output
+grep -Fxq "connect $fixture" bluetoothctl.log
+grep -Fxq "set-default-sink $fixture_sink.1" pactl.log
+ACTION=disconnect bash "$scripts/airpods.sh" >output 2>&1
+test ! -s output
+grep -Fxq "disconnect $fixture" bluetoothctl.log
 if FAIL=1 ACTION=disconnect bash "$scripts/airpods.sh"; then exit 1; fi
 
 # An automatic Bluetooth connection may have already exposed the audio sink.
@@ -54,18 +74,18 @@ if FAIL=1 ACTION=disconnect bash "$scripts/airpods.sh"; then exit 1; fi
 : >pactl.log
 READY_AFTER=1 ACTION=connect bash "$scripts/airpods.sh"
 test ! -s bluetoothctl.log
-grep -qx 'set-default-sink bluez_output.AB_CD.1' pactl.log
+grep -Fxq "set-default-sink $fixture_sink.1" pactl.log
 
 # BlueZ can fail the LE connection while the classic audio profile comes up.
 : >pactl.log
 CONNECT_FAIL=1 ACTION=connect bash "$scripts/airpods.sh"
-grep -qx 'connect AB:CD' bluetoothctl.log
-grep -qx 'set-default-sink bluez_output.AB_CD.1' pactl.log
+grep -Fxq "connect $fixture" bluetoothctl.log
+grep -Fxq "set-default-sink $fixture_sink.1" pactl.log
 
 # The audio sink can be ready while bluetoothctl is still negotiating LE.
 : >pactl.log
 SLOW_CONNECT=1 ACTION=connect timeout 5 bash "$scripts/airpods.sh"
-grep -qx 'set-default-sink bluez_output.AB_CD.1' pactl.log
+grep -Fxq "set-default-sink $fixture_sink.1" pactl.log
 tail -1 notify-send.log | grep -Fq 'AirPods Pro 3 connected.'
 if kill -0 "$(cat pending-connect)" 2>/dev/null; then exit 1; fi
 
@@ -103,7 +123,9 @@ MANAGER_FAIL=1 bash "$scripts/lock-screen.sh"
 test ! -e drew-clipboard/history.sqlite
 test "$(wc -l <swaylock.log)" -eq 4
 flock -n drew-clipboard.lock true
-bash "$scripts/gammastep-status.sh" | jq -e '.running and .temperature=="4400K" and .period=="Night" and .brightness=="0.80"'
+XDG_CONFIG_HOME="$scratch/config" bash "$scripts/gammastep-status.sh" >status 2>&1
+grep -Fxq -- "-p -c $scratch/config/gammastep/config.ini" gammastep.log
+jq -e '. == {"running":true,"temperature":"4400K","period":"Night","brightness":"0.80"}' status
 bash "$scripts/gammastep-toggle.sh"
 grep -q 'stop gammastep.service' systemctl.log
 if flock "$scratch/drew-presentation.lock" bash "$scripts/gammastep-toggle.sh"; then exit 1; fi
