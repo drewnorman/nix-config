@@ -48,21 +48,8 @@ for theme in "$@"; do
   "$ready" || {
     echo "Mako failed to acquire the notification bus" >&2; exit 1
   }
-  notify-send -t 0 "Theme test"
-  expect_frame visible
-  # Sample the top padding of the card against the blank headless desktop.
-  python3 -I - <<'PY'
-import subprocess
-
-frame = subprocess.check_output(["grim", "-t", "ppm", "-"])
-magic, width, height, depth, _ = frame.split(maxsplit=4)
-assert magic == b"P6" and depth == b"255"
-width, height = int(width), int(height)
-start = len(frame) - (height - 20) * width * 3
-row = frame[start : start + width * 3]
-card = [x for x in range(width) if row[x * 3 : x * 3 + 3] != row[:3]]
-assert card and abs(card[0] + card[-1] - (width - 1)) <= 1, "Expected a top-centered notification"
-PY
+  # Leave an overflowing stack visible so both modes must hide the count too.
+  python3 -I "$LAYOUT_TEST"
   makoctl mode -a do-not-disturb
   expect_frame empty
   notify-send -u critical -t 0 "During DND"

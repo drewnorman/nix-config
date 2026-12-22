@@ -402,14 +402,23 @@ until_true matches '󰂜,󰂜,󰂜' icons notifications
 matches ok widen notifications 1 390
 until_true matches left alignment notifications
 notify-send -t 0 'First synthetic notification'
-# A row through both surfaces should show the entire card, a gap and the popup.
+# The banner starts 16 px below the 30 px bar, clear of the right-hand popup.
 separate_panels() {
   grim -o HEADLESS-1 -t ppm - | python3 -I -c '
 import sys
-frame = sys.stdin.buffer.read()
-row = frame[-(720 - 55) * 1280 * 3:][:1280 * 3]
-occupied = [row[x:x+3] != row[:3] for x in range(0, len(row), 3)]
-sys.exit(not (all(occupied[440:840]) and not occupied[850] and all(occupied[860:1240])))
+_, width, height, _, pixels = sys.stdin.buffer.read().split(maxsplit=4)
+width, height = int(width), int(height)
+
+def occupied(y):
+    row = pixels[y * width * 3:(y + 1) * width * 3]
+    return [x for x in range(width) if row[x * 3:x * 3 + 3] != row[:3]]
+
+top = 30 + 16
+row = occupied(top)
+banner = [x for x in row if x < width // 2]
+popup = [x for x in row if x >= width // 2]
+if 16 in occupied(top - 1) or banner != list(range(16, 16 + 340)) or len(popup) < 390:
+    sys.exit(1)
 '
 }
 until_true separate_panels
