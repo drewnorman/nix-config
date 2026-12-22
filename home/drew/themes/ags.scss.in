@@ -19,7 +19,6 @@ window {
 }
 
 .left,
-.center,
 .right {
   min-height: 30px;
 }
@@ -68,6 +67,10 @@ menubutton > button:hover {
 
 .workspace.focused {
   box-shadow: inset 0 -2px @accent@;
+}
+
+.right .tool {
+  padding: 0 3px;
 }
 
 .clock {

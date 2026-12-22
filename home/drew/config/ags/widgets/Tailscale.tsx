@@ -23,9 +23,7 @@ const tailscaleStateLabel = (state?: string) => {
 
 export function TailscaleButton({ popup, setPopup }: PopupProps) {
   const label = tailscaleStatus((value) => (value.BackendState === "Running" ? "󰌷" : "󰌸"))
-  const tooltip = tailscaleStatus(
-    (value) => `Tailscale ${value.BackendState === "Running" ? "active" : "inactive"}`,
-  )
+  const tooltip = tailscaleStatus((value) => `Tailscale · ${tailscaleStateLabel(value.BackendState)}`)
 
   return (
     <ToolButton

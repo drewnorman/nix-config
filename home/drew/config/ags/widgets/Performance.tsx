@@ -7,7 +7,16 @@ import { createPoll } from "ags/time"
 import Gtk from "gi://Gtk?version=4.0"
 
 export function PerformanceButton({ popup, setPopup }: PopupProps) {
-  return <ToolButton name="performance" className="performance" label="󰓅" popup={popup} setPopup={setPopup} />
+  return (
+    <ToolButton
+      name="performance"
+      className="performance"
+      label="󰓅"
+      tooltipText="Performance · CPU, memory and system health"
+      popup={popup}
+      setPopup={setPopup}
+    />
+  )
 }
 
 export function PerformanceContent() {

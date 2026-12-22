@@ -112,10 +112,11 @@ function children(w) {
   for (let c = w.get_first_child(); c; c = c.get_next_sibling()) result.push(...children(c))
   return result
 }
-export function requestHandler([cmd, name, value], reply) {
+export function requestHandler([cmd, name, value, widthRequest], reply) {
   const windows = app.get_windows()
-  const bar = windows.find((w) => w.name === "bar-HEADLESS-1")
-  const popup = windows.find((w) => w.name === "bar-popup-HEADLESS-1-" + name)
+  const output = ["open", "alignment", "widen"].includes(cmd) && value ? value : "1"
+  const bar = windows.find((w) => w.name === "bar-HEADLESS-" + output)
+  const popup = windows.find((w) => w.name === "bar-popup-HEADLESS-" + output + "-" + name)
   const button = name && bar && children(bar).find((w) => w.has_css_class(name))
   switch (cmd) {
     case "list":
@@ -133,6 +134,33 @@ export function requestHandler([cmd, name, value], reply) {
     case "open":
       button.emit("clicked")
       return reply("ok")
+    case "toolbar": {
+      const tools = children(bar).filter((w) => w.has_css_class("tool"))
+      const clock = tools.at(-1)
+      if (!/^\d\d:\d\d$/.test(clock.get_child().get_label())) return reply("wrong time format")
+      if (tools.slice(0, -1).some((w) => w.get_allocated_width() !== 34)) return reply("wrong spacing")
+      if (tools.some((w) => !/^[A-Z][^·]+ · \S/.test(w.get_tooltip_text() ?? "")))
+        return reply("missing tooltip")
+      const order = name.split(",")
+      return reply(
+        tools.length === order.length && tools.every((w, i) => w.has_css_class(order[i]))
+          ? "ok"
+          : "wrong order",
+      )
+    }
+    case "widen":
+      popup.get_child().set_size_request(Number(widthRequest), -1)
+      return reply("ok")
+    case "alignment": {
+      if (!popup.get_mapped()) return reply("unmapped")
+      const [ok, bounds] = button.compute_bounds(bar)
+      const width = popup.get_width()
+      const right = bar.get_width() - popup.margin_right
+      if (!ok || width < 260 || right > bar.get_width() || right < width) return reply("outside")
+      if (right - width === bounds.get_x()) return reply("left")
+      if (right === bounds.get_x() + bounds.get_width()) return reply("right")
+      return reply("misaligned")
+    }
     case "fine-tune":
     case "slider": {
       const slider = children(popup).find((w) => w instanceof Gtk.Scale)

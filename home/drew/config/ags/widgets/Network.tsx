@@ -11,6 +11,7 @@ export function NetworkButton({ popup, setPopup }: PopupProps) {
       name="network"
       className="network"
       label={link((l) => l.icon)}
+      tooltipText={link((l) => `Network · ${l.medium}`)}
       popup={popup}
       setPopup={setPopup}
     />

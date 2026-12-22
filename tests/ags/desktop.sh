@@ -167,8 +167,13 @@ kill "$client"
 wait "$client" 2>/dev/null || true
 unset 'pids[-1]'
 until_true matches - workspaces non-empty
+matches ok open clipboard 2
+until_true matches left alignment clipboard 2
+matches ok widen clipboard 2 500
+until_true matches right alignment clipboard 2
 open clock
 until_true includes bar-popup-HEADLESS-1-clock list
+until_true matches right alignment clock
 swaymsg -q output HEADLESS-1 disable
 until_true matches 'bar-HEADLESS-2 bar-HEADLESS-3' list
 until_true matches 32 count
@@ -177,6 +182,7 @@ until_true matches 'bar-HEADLESS-3' list
 until_true matches 16 count
 swaymsg -q 'output HEADLESS-1 enable; output HEADLESS-2 enable'
 until_true matches "$triple" list
+swaymsg -q 'focus output HEADLESS-1'
 until_true matches 48 count
 # The two controls must track independent defaults on every bar.
 open microphone
@@ -186,8 +192,8 @@ until_true select_device TestMic
 wpctl set-volume @DEFAULT_AUDIO_SINK@ 50%
 wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 39%
 until_true matches 39 slider microphone
-until_true matches 'Output: Speaker · 50% · Unmuted' tip speaker
-until_true matches 'Input: Digital Microphone · 39% · Unmuted' tip microphone
+until_true matches 'Audio output · Speaker · 50% · Unmuted' tip speaker
+until_true matches 'Audio input · Digital Microphone · 39% · Unmuted' tip microphone
 until_true matches '󰖀,󰖀,󰖀' icons speaker
 until_true matches '󰍬,󰍬,󰍬' icons microphone
 open speaker
@@ -196,7 +202,7 @@ until_true includes '* Speaker' labels speaker
 matches ok fine-tune speaker
 [[ $(request labels speaker) != *Input* ]]
 matches ok choice Mute
-until_true matches 'Output: Speaker · 50% · Muted' tip speaker
+until_true matches 'Audio output · Speaker · 50% · Muted' tip speaker
 until_true matches '󰖁,󰖁,󰖁' icons speaker
 matches '󰍬,󰍬,󰍬' icons microphone
 open microphone
@@ -205,7 +211,7 @@ until_true includes 'Input|Mute|Default|Digital Microphone|' labels microphone
 until_true includes '* Digital Microphone' labels microphone
 [[ $(request labels microphone) != *Output* ]]
 matches ok choice Mute
-until_true matches 'Input: Digital Microphone · 39% · Muted' tip microphone
+until_true matches 'Audio input · Digital Microphone · 39% · Muted' tip microphone
 until_true matches '󰍭,󰍭,󰍭' icons microphone
 matches '󰖁,󰖁,󰖁' icons speaker
 matches ok choice Mute
@@ -214,7 +220,7 @@ open speaker
 matches ok choice 'HDMI / DisplayPort 1 Output'
 until_true includes 'Default|HDMI / DisplayPort 1 Output|' labels speaker
 until_true includes '* HDMI / DisplayPort 1 Output' labels speaker
-until_true includes 'Output: HDMI / DisplayPort 1 Output' tip speaker
+until_true includes 'Audio output · HDMI / DisplayPort 1 Output' tip speaker
 # Exercise the host's actual module arguments, including nested description quotes.
 pipewire-pulse -c isolated.conf >pulse.log 2>&1 &
 pids+=("$!")
@@ -231,7 +237,7 @@ until_true includes 'OBS Bus' labels speaker
 matches ok choice 'OBS Bus'
 until_true includes '* OBS Bus' labels speaker
 until_true includes 'Default|OBS Bus|' labels speaker
-until_true matches 'Output: OBS Bus · 100% · Unmuted' tip speaker
+until_true matches 'Audio output · OBS Bus · 100% · Unmuted' tip speaker
 [[ $(pactl get-default-sink) == obs_bus ]]
 open microphone
 device obs_bus.monitor Source 'Monitor of OBS Bus'
@@ -240,52 +246,55 @@ until_true includes 'Virtual Mic' labels microphone
 [[ $(request labels microphone) != *'OBS Bus'* ]]
 matches ok choice 'Virtual Mic'
 until_true includes '* Virtual Mic' labels microphone
-until_true includes 'Input: Virtual Mic' tip microphone
+until_true includes 'Audio input · Virtual Mic' tip microphone
 matches ok choice 'OBS Mic'
 until_true includes '* OBS Mic' labels microphone
 until_true includes 'Default|OBS Mic|' labels microphone
 [[ $(pactl get-default-source) == obs_mic ]]
 matches ok choice Mute
 until_true matches '󰍭,󰍭,󰍭' icons microphone
-until_true matches 'Input: OBS Mic · 100% · Muted' tip microphone
-until_true matches 'Output: OBS Bus · 100% · Unmuted' tip speaker
+until_true matches 'Audio input · OBS Mic · 100% · Muted' tip microphone
+until_true matches 'Audio output · OBS Bus · 100% · Unmuted' tip speaker
 [[ $(pactl get-source-mute obs_mic) == 'Mute: yes' ]]
 # Adjusting a muted input must leave the other endpoints and mute state alone.
 matches ok fine-tune microphone
 matches ok slider microphone 63
-until_true matches 'Input: OBS Mic · 63% · Muted' tip microphone
+until_true matches 'Audio input · OBS Mic · 63% · Muted' tip microphone
 matches '󰍭,󰍭,󰍭' icons microphone
-matches 'Output: OBS Bus · 100% · Unmuted' tip speaker
+matches 'Audio output · OBS Bus · 100% · Unmuted' tip speaker
 [[ $(wpctl get-volume @DEFAULT_AUDIO_SOURCE@) == 'Volume: 0.63 [MUTED]' ]]
 select_device TestMic
-until_true matches 'Input: Digital Microphone · 39% · Unmuted' tip microphone
+until_true matches 'Audio input · Digital Microphone · 39% · Unmuted' tip microphone
 until_true includes 'Default|Digital Microphone|' labels microphone
 until_true matches 39 slider microphone
 matches ok slider microphone 54
-until_true matches 'Input: Digital Microphone · 54% · Unmuted' tip microphone
+until_true matches 'Audio input · Digital Microphone · 54% · Unmuted' tip microphone
 wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 39%
 until_true matches 39 slider microphone
 matches ok choice 'OBS Mic'
 until_true matches 63 slider microphone
-until_true matches 'Input: OBS Mic · 63% · Muted' tip microphone
+until_true matches 'Audio input · OBS Mic · 63% · Muted' tip microphone
 matches ok slider microphone 105
-until_true matches 'Input: OBS Mic · 100% · Muted' tip microphone
+until_true matches 'Audio input · OBS Mic · 100% · Muted' tip microphone
 select_device TestMic
-until_true matches 'Input: Digital Microphone · 39% · Unmuted' tip microphone
+until_true matches 'Audio input · Digital Microphone · 39% · Unmuted' tip microphone
 open microphone
 until_true matches "$triple" list
 open network
 until_true includes fixture0 labels network
+until_true matches 'Network · Ethernet' tip network
 until_true includes "Fixture Wi-Fi|Signal|-54 dBm" labels network
 matches 0 scans
 matches ok choice "Scan Wi-Fi"
 until_true matches 1 scans
 matches ok network down
 until_true includes Disconnected labels network
+until_true matches 'Network · Disconnected' tip network
 until_true includes "SSID|Disconnected" labels network
 matches ok network up
 until_true includes "SSID|Fixture Wi-Fi" labels network
 until_true includes fixture0 labels network
+until_true matches 'Network · Ethernet' tip network
 open session
 until_true includes 'Enable keep awake' labels session
 lock=$(request label-color session Lock)
@@ -308,7 +317,7 @@ matches "󰍃,󰍃,󰍃" icons session
 if includes 'clipboard' labels session; then exit 1; fi
 matches '󱘛,󱘛,󱘛' icons clipboard
 matches 'Clipboard history · Off' tip clipboard
-width=$(request icon-width clipboard session)
+width=$(request icon-width clipboard notifications)
 [[ $width =~ ^[1-9][0-9]*$ ]]
 foreground=$(request icon-color session)
 [[ $foreground != missing ]]
@@ -322,7 +331,7 @@ until_true grep -qx start history-actions
 matches ok history on
 until_true matches 'Clipboard history · On' tip clipboard
 matches '󰅌,󰅌,󰅌' icons clipboard
-matches "$width" icon-width clipboard session
+matches "$width" icon-width clipboard notifications
 matches "$foreground" icon-color clipboard
 echo "Clipboard icons share width $width and foreground $foreground"
 matches "󰍃,󰍃,󰍃" icons session
@@ -338,7 +347,7 @@ until_true grep -qx stop history-actions
 matches ok history off
 until_true matches 'Clipboard history · Off' tip clipboard
 matches '󱘛,󱘛,󱘛' icons clipboard
-matches "$width" icon-width clipboard session
+matches "$width" icon-width clipboard notifications
 matches "$foreground" icon-color clipboard
 matches "󰍃,󰍃,󰍃" icons session
 open session
@@ -368,13 +377,13 @@ start_mako() {
 }
 start_mako
 matches '󰂜,󰂜,󰂜' icons notifications
-matches "$width" icon-width notifications clipboard
+matches "$width" icon-width notifications presentation
 matches ok choice 'Restore last notification'
 makoctl mode -a unrelated >/dev/null
 until_true matches ok choice 'Enable Do Not Disturb'
 until_true matches 'Notifications · Do Not Disturb' tip notifications
 matches '󰪑,󰪑,󰪑' icons notifications
-matches "$width" icon-width notifications clipboard
+matches "$width" icon-width notifications presentation
 matches ok choice 'Disable Do Not Disturb'
 until_true matches 'Notifications · Enabled' tip notifications
 makoctl mode | grep -Fx unrelated
@@ -466,6 +475,7 @@ until_true matches "$triple" list
 source "$dir/tray.sh"
 matches ok tray add
 until_true matches 3 tray bars
+until_true matches ok toolbar tray,clipboard,notifications,presentation,tailscale,network,microphone,speaker,bluetooth,display,performance,session,power,clock
 for batch in {1..6}; do
   for _ in {1..5}; do
     for panel in power performance presentation notifications tray speaker microphone network clipboard clock; do open "$panel"; done

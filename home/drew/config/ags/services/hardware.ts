@@ -73,7 +73,7 @@ export function startHardware() {
   })
   let timer: ReturnType<typeof setTimeout> | undefined
   function tick() {
-    setClockTime(GLib.DateTime.new_now_local().format("%a %b %d %H:%M")!)
+    setClockTime(GLib.DateTime.new_now_local().format("%H:%M")!)
     timer = setTimeout(tick, 60000 - (Date.now() % 60000))
   }
   function refresh() {

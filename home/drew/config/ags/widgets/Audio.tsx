@@ -31,7 +31,9 @@ export function SpeakerButton({ popup, setPopup }: PopupProps) {
       className="speaker"
       label={label}
       tooltipText={createComputed(() =>
-        output() ? `Output: ${outputName()} · ${status(volume(), muted())}` : "Output unavailable",
+        output()
+          ? `Audio output · ${outputName()} · ${status(volume(), muted())}`
+          : "Audio output · Unavailable",
       )}
       popup={popup}
       setPopup={setPopup}
@@ -46,7 +48,9 @@ export function MicrophoneButton({ popup, setPopup }: PopupProps) {
       className="microphone"
       label={micMuted((m) => (m ? "󰍭" : "󰍬"))}
       tooltipText={createComputed(() =>
-        input() ? `Input: ${inputName()} · ${status(micVolume(), micMuted())}` : "Input unavailable",
+        input()
+          ? `Audio input · ${inputName()} · ${status(micVolume(), micMuted())}`
+          : "Audio input · Unavailable",
       )}
       popup={popup}
       setPopup={setPopup}

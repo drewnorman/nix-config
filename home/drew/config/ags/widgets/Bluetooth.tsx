@@ -9,7 +9,18 @@ const bluetoothConnected = createBinding(bluetooth, "isConnected")
 export function BluetoothButton({ popup, setPopup }: PopupProps) {
   const label = bluetoothConnected((connected) => (connected ? "󰂱" : "󰂲"))
 
-  return <ToolButton name="bluetooth" className="bluetooth" label={label} popup={popup} setPopup={setPopup} />
+  return (
+    <ToolButton
+      name="bluetooth"
+      className="bluetooth"
+      label={label}
+      tooltipText={bluetoothConnected((on) =>
+        on ? "Bluetooth · Connected" : "Bluetooth · No connected devices",
+      )}
+      popup={popup}
+      setPopup={setPopup}
+    />
+  )
 }
 
 export function BluetoothContent() {
@@ -34,6 +45,7 @@ export function BluetoothContent() {
             <label
               xalign={0}
               ellipsize={3}
+              maxWidthChars={36}
               label={createBinding(device, "alias")((alias) => alias || "Bluetooth device")}
             />
           </box>

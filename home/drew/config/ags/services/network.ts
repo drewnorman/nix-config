@@ -8,7 +8,7 @@ const networkd = "org.freedesktop.network1"
 const iwd = "net.connman.iwd"
 const manager = "org.freedesktop.DBus.ObjectManager"
 const properties = "org.freedesktop.DBus.Properties"
-const unavailable = { icon: "󰤭", status: "Unavailable" }
+const unavailable = { icon: "󰤭", medium: "Unavailable", status: "Unavailable" }
 export const [link, setLink] = createState(unavailable)
 export function startNetwork() {
   const bus = Gio.DBus.system

@@ -10,7 +10,20 @@ import Astal from "gi://Astal?version=4.0"
 import Gtk from "gi://Gtk?version=4.0"
 
 export function DisplayButton({ popup, setPopup }: PopupProps) {
-  return <ToolButton name="display" className="display" label="󰍹" popup={popup} setPopup={setPopup} />
+  return (
+    <ToolButton
+      name="display"
+      className="display"
+      label="󰍹"
+      tooltipText={brightness((level) =>
+        level === null
+          ? "Display · Brightness unavailable"
+          : `Display · Brightness ${Math.round(level * 100)}%`,
+      )}
+      popup={popup}
+      setPopup={setPopup}
+    />
+  )
 }
 
 function GammastepStatus() {
