@@ -59,12 +59,12 @@
       drew = workstation.config.home-manager.users.drew;
       inherit (drew) home;
       treefmt = inputs.treefmt-nix.lib.evalModule pkgs ./treefmt.nix;
+      displayLayout = import ./hosts/x1c-g9/displays.nix;
       homeManagerConfig = {
         home-manager.useGlobalPkgs = true;
         home-manager.useUserPackages = true;
         home-manager.extraSpecialArgs = {
-          inherit inputs;
-          displayLayout = import ./hosts/x1c-g9/displays.nix;
+          inherit inputs displayLayout;
         };
         home-manager.users.drew = import ./home/drew/home.nix;
       };
@@ -73,9 +73,10 @@
       nixosConfigurations = {
         x1c-g9 = nixpkgs.lib.nixosSystem {
           inherit system;
-          specialArgs = { inherit inputs; };
+          specialArgs = { inherit inputs displayLayout; };
           modules = [
             ./hosts/x1c-g9/configuration.nix
+            ./hosts/x1c-g9/display-profiles.nix
             ./modules/nixos/btrfs-impermanence.nix
             ./modules/nixos/yubikey-sops.nix
             impermanence.nixosModules.impermanence
@@ -112,6 +113,12 @@
         };
         firefox-profiles = import ./tests/firefox-profiles.nix {
           inherit pkgs home;
+        };
+      }
+      // nixpkgs.lib.optionalAttrs drew.services.kanshi.enable {
+        display-profiles = import ./tests/display-profiles.nix {
+          inherit pkgs drew;
+          inherit (workstation.config) sops;
         };
       };
 

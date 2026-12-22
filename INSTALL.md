@@ -125,11 +125,12 @@ In the checkout used for installation, replace the machine's `age` recipient in
 `.sops.yaml` with that public value. Keep the existing PGP recipients. With
 an enrolled YubiKey connected, run the following as the user whose GPG keyring
 contains the recipient public keys. Confirm the displayed change swaps only the
-machine recipient. Save both changed repository files together for future rebuilds.
+machine recipient. Save the recipient rule and both updated files together for future rebuilds.
 
 ```sh
 gpg --card-status
 sops updatekeys secrets/x1c-g9.yaml
+sops updatekeys secrets/x1c-g9-displays.yaml
 ```
 
 **Verify either path before installing.** As root, use a temporary empty home,
@@ -141,8 +142,10 @@ if decryption succeeds. The plaintext is discarded.
   set -eu
   verify_home=$(mktemp -d)
   trap 'rmdir "$verify_home" 2>/dev/null || true' EXIT
-  env -i HOME="$verify_home" PATH="$PATH" SOPS_GPG_EXEC=false \
-    SOPS_AGE_KEY_FILE="$machine_key" sops decrypt secrets/x1c-g9.yaml >/dev/null
+  for file in secrets/x1c-g9.yaml secrets/x1c-g9-displays.yaml; do
+    env -i HOME="$verify_home" PATH="$PATH" SOPS_GPG_EXEC=false \
+      SOPS_AGE_KEY_FILE="$machine_key" sops decrypt "$file" >/dev/null
+  done
 )
 ```
 

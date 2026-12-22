@@ -15,6 +15,8 @@
   }
   {
     name = "HDMI-A-1";
+    serialKey = "center";
+    makeModel = "LG Electronics LG FULL HD";
     width = 1920;
     height = 1080;
     x = 1920;
@@ -27,6 +29,8 @@
   }
   {
     name = "DP-2";
+    serialKey = "right";
+    makeModel = "LG Electronics LG FULL HD";
     width = 1920;
     height = 1080;
     x = 3840;

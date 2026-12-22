@@ -1,29 +1,65 @@
 {
   displayLayout,
   lib,
+  osConfig,
   pkgs,
   theme,
   ...
 }:
 
 let
-  outputs = map (
-    display:
-    "output ${display.name} resolution ${toString display.width}x${toString display.height} position ${toString display.x},${toString display.y}"
-  ) displayLayout;
+  templates = osConfig.sops.templates;
+  profiles = templates ? "display-profiles.conf";
+  selector = d: if profiles && d ? serialKey then ''"$display_${d.serialKey}"'' else d.name;
+  # LogFilterPatterns is system-only. Keep the daemon as the main process
+  # and redact full, quoted monitor descriptions before they reach journald.
+  kanshi = pkgs.writeShellScript "start-kanshi" ''
+    exec ${pkgs.kanshi}/bin/kanshi "$@" 2> >(${pkgs.gnused}/bin/sed -u -E "s/'[^']* [^']*'/'[monitor]'/g" >&2)
+  '';
+  # A Sway reload replaces output-management state, even with the same heads.
+  # Re-evaluate only an existing daemon. Login is owned by sway-session.target.
+  reload = pkgs.writeShellApplication {
+    name = "reload-display-profile";
+    runtimeInputs = [
+      pkgs.kanshi
+      pkgs.util-linux
+    ];
+    text = ''
+      exec 9>"$XDG_RUNTIME_DIR/kanshi-reload.lock"
+      flock 9
+      status=$(kanshictl status 2>/dev/null) || exit 0
+      # Kanshi 1.9 frees the old configuration on reload, including any
+      # in-flight profile. A pending modeset is already applying our layout.
+      case "$status" in
+        *"Pending profile:"*|"Current profile: (none)") exit 0 ;;
+      esac
+      kanshictl reload
+    '';
+  };
+  includes = lib.optionals profiles [
+    "include ${templates."display-ids.conf".path}"
+    "exec_always ${lib.getExe reload}"
+  ];
   workspaces = lib.concatMap (
     display:
     map (number: {
       inherit number;
-      inherit (display) name;
+      name = selector display;
     }) display.workspaces
   ) displayLayout;
   byNumber = lib.sort (a: b: a.number < b.number) workspaces;
-  assignments = map (ws: "workspace ${toString ws.number} output ${ws.name}") byNumber;
-  backgrounds = map (
-    display:
-    "output ${display.name} bg $HOME/.local/share/wallpapers/${theme.id}/${display.name}.jpg fill"
-  ) displayLayout;
+  # Sway saves this ordered list at workspace creation. Evacuation keeps
+  # the preferred owner, whereas an explicit workspace move promotes its target.
+  laptop = (builtins.head displayLayout).name;
+  assignments = map (
+    ws:
+    "workspace ${toString ws.number} output ${ws.name}"
+    + lib.optionalString (ws.name != laptop) " ${laptop}"
+  ) byNumber;
+  backgrounds = [
+    "set $panorama $HOME/.local/share/wallpapers/${theme.id}"
+  ]
+  ++ map (display: "output ${selector display} bg $panorama/${display.name}.jpg fill") displayLayout;
 
   gammastepStatus = pkgs.writeShellApplication {
     name = "gammastep-status";
@@ -48,6 +84,14 @@ in
     gammastepToggle
     gammastepStatus
   ];
+  services.kanshi = lib.mkIf profiles {
+    enable = true;
+    systemdTarget = "sway-session.target";
+    settings = [ { include = templates."display-profiles.conf".path; } ];
+  };
+  systemd.user.services.kanshi.Service.ExecStart = lib.mkIf profiles (
+    lib.mkForce [ (toString kanshi) ]
+  );
   services.gammastep = {
     enable = true;
     provider = "manual";
@@ -75,7 +119,7 @@ in
     }
   ];
   xdg.configFile = {
-    "sway/config.local".text = lib.concatLines (outputs ++ assignments);
+    "sway/config.local".text = lib.concatLines (includes ++ assignments);
     "sway/wallpapers.conf".text = lib.concatLines backgrounds;
   };
   xdg.dataFile = import ./wallpapers.nix { inherit lib pkgs displayLayout; };

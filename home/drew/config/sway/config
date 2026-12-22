@@ -12,7 +12,7 @@ default_border none
 gaps inner 8
 gaps outer 8
 
-# Apply monitor geometry before the per-output wallpaper.
+# Workspace priorities and backgrounds share the same output identities.
 include $HOME/.config/sway/config.local
 include $HOME/.config/sway/wallpapers.conf
 

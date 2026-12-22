@@ -21,7 +21,15 @@ let
           if (g_strcmp0(media_class, "Audio/Source/Virtual") == 0) media_class = "Audio/Source";'
     '';
   });
-  layout = pkgs.writeText "display-layout.ts" "export const displays = ${builtins.toJSON displayLayout}";
+  # AGS tracks live connectors. Physical matching belongs to Sway and Kanshi.
+  monitors = map (
+    d:
+    removeAttrs d [
+      "serialKey"
+      "makeModel"
+    ]
+  ) displayLayout;
+  layout = pkgs.writeText "display-layout.ts" "export const displays = ${builtins.toJSON monitors}";
   agsConfig = pkgs.runCommand "drew-ags-config" { } ''
     mkdir -p "$out"
     cp ${layout} "$out/display-layout.ts"

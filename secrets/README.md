@@ -1,6 +1,7 @@
 # Secrets Bootstrap
 
-The tracked file `secrets/x1c-g9.yaml` uses two kinds of SOPS recipient.
+The authentication file `secrets/x1c-g9.yaml` and monitor serials in
+`secrets/x1c-g9-displays.yaml` share two kinds of SOPS recipient.
 For a reinstall or a lost machine key, follow the [installation guide](../INSTALL.md#restore-the-sops-identity-before-installing).
 
 - the machine age recipient for unattended system activation
@@ -80,10 +81,11 @@ gpg --armor --export YOUR_KEY_FINGERPRINT > yubikey-openpgp-public.asc
 
 To enroll an additional recovery key, append its encryption subkey fingerprint
 to the existing comma-separated `pgp` value for this host in `.sops.yaml`.
-With a current recipient available for decryption, update the encrypted file.
+With a current recipient available for decryption, update both encrypted files.
 
 ```sh
 sops updatekeys secrets/x1c-g9.yaml
+sops updatekeys secrets/x1c-g9-displays.yaml
 ```
 
 ## Updating the authentication secrets
