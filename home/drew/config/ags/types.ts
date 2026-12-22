@@ -54,6 +54,7 @@ export type SwayState = {
 export type PopupName =
   | ""
   | "clock"
+  | "tray"
   | "network"
   | "tailscale"
   | "bluetooth"
@@ -61,6 +62,7 @@ export type PopupName =
   | "microphone"
   | "display"
   | "performance"
+  | "notifications"
   | "clipboard"
   | "session"
   | "power"

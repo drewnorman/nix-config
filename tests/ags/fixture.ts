@@ -1,4 +1,5 @@
 // Imported only into the temporary test copy of the application.
+import { trayRequest } from "./tray"
 import app from "ags/gtk4/app"
 import Gio from "gi://Gio"
 import GLib from "gi://GLib"
@@ -105,6 +106,8 @@ export function requestHandler([cmd, name, value], reply) {
           .sort()
           .join(" "),
       )
+    case "tray":
+      return reply(trayRequest(name, windows, children))
     case "count":
       return reply(String(windows.length))
     case "open":
@@ -138,6 +141,10 @@ export function requestHandler([cmd, name, value], reply) {
         .map((w) => w.get_tooltip_text())
       return reply(tips.length === 3 && new Set(tips).size === 1 ? tips[0] || "-" : "-")
     }
+    case "bell-width":
+      if (!button?.get_next_sibling()?.has_css_class("clipboard")) return reply("misplaced")
+      if (button.get_child().get_layout().get_unknown_glyphs_count()) return reply("missing glyph")
+      return reply(String(button.get_width()))
     case "clipboard-width": {
       const clip = children(bar).find((w) => w.has_css_class("clipboard"))
       if (!clip?.get_next_sibling()?.has_css_class("session")) return reply("misplaced")

@@ -14,40 +14,45 @@ export function read(path: string) {
   }
 }
 
-export function sensorPath() {
-  const zones = []
+function matchingFiles(directory: string, pattern: RegExp) {
+  const paths: string[] = []
   try {
-    const dir = Gio.File.new_for_path("/sys/class/thermal")
+    const dir = Gio.File.new_for_path(directory)
     const entries = dir.enumerate_children("standard::name", Gio.FileQueryInfoFlags.NONE, null)
     try {
       for (let entry = entries.next_file(null); entry; entry = entries.next_file(null)) {
         const name = entry.get_name()
-        if (!/^thermal_zone\d+$/.test(name)) continue
-        const path = "/sys/class/thermal/" + name
-        zones.push({ path, type: read(path + "/type") })
+        if (pattern.test(name)) paths.push(directory + "/" + name)
       }
     } finally {
       entries.close(null)
     }
   } catch {
-    return
+    return []
   }
-  return cpuSensor(zones)
+  return paths.sort()
+}
+
+export function sensorPath() {
+  const zones = matchingFiles("/sys/class/thermal", /^thermal_zone\d+$/)
+  return cpuSensor(zones.map((path) => ({ path, type: read(path + "/type") })))
+}
+
+export function fanPaths() {
+  return matchingFiles("/sys/class/hwmon", /^hwmon\d+$/)
+    .filter((path) => read(path + "/name") === "thinkpad")
+    .flatMap((path) => matchingFiles(path, /^fan\d+_input$/))
 }
 
 function powerState() {
   const dir = "/sys/class/power_supply/"
   const ac = read(dir + "AC/online")
   const capacity = read(dir + "BAT0/capacity")
-  const status = read(dir + "BAT0/status") || "Unavailable"
   return {
     icon: batteryIcon(ac, capacity),
-    ac: ac === "1" ? "connected" : ac === "0" ? "disconnected" : "Unavailable",
-    details:
-      "Status: " +
-      status +
-      "\nCapacity: " +
-      (/^\d+$/.test(capacity) && Number(capacity) <= 100 ? capacity + "%" : "Unavailable"),
+    source: ac === "1" ? "AC" : ac === "0" ? "Battery" : "Unavailable",
+    capacity: /^\d+$/.test(capacity) && Number(capacity) <= 100 ? capacity + "%" : "Unavailable",
+    status: read(dir + "BAT0/status") || "Unavailable",
   }
 }
 export const [power, setPower] = createState(powerState())

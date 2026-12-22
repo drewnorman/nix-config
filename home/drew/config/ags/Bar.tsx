@@ -12,7 +12,7 @@ import {
 } from "./components/Popups"
 import type { PopupName } from "./types"
 import { Workspaces } from "./widgets/Workspaces"
-import { Tray } from "./widgets/Tray"
+import { TrayButton, TrayContent } from "./widgets/Tray"
 import { Clock, ClockContent } from "./widgets/Clock"
 import { MicrophoneButton, MicrophoneContent, SpeakerButton, SpeakerContent } from "./widgets/Audio"
 import { BluetoothButton, BluetoothContent } from "./widgets/Bluetooth"
@@ -21,6 +21,7 @@ import { TailscaleButton, TailscaleContent } from "./widgets/Tailscale"
 import { PowerButton, PowerContent } from "./widgets/Power"
 import { DisplayButton, DisplayContent } from "./widgets/Display"
 import { PerformanceButton, PerformanceContent } from "./widgets/Performance"
+import { NotificationsButton, NotificationsContent } from "./widgets/Notifications"
 import { ClipboardButton, ClipboardContent } from "./widgets/Clipboard"
 import { SessionButton, SessionContent } from "./widgets/Session"
 
@@ -37,6 +38,7 @@ const monitorName = (monitor: Gdk.Monitor) => {
 
 const panels = {
   clock: ClockContent,
+  tray: TrayContent,
   speaker: SpeakerContent,
   microphone: MicrophoneContent,
   bluetooth: BluetoothContent,
@@ -45,6 +47,7 @@ const panels = {
   power: PowerContent,
   display: DisplayContent,
   performance: PerformanceContent,
+  notifications: NotificationsContent,
   clipboard: ClipboardContent,
   session: SessionContent,
 } satisfies Record<Exclude<PopupName, "">, () => JSX.Element>
@@ -130,7 +133,7 @@ export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
             <Clock popup={popup} setPopup={setActivePopup} />
           </box>
           <box $type="end" class="right" spacing={0}>
-            <Tray />
+            <TrayButton popup={popup} setPopup={setActivePopup} />
             <NetworkButton popup={popup} setPopup={setActivePopup} />
             <TailscaleButton popup={popup} setPopup={setActivePopup} />
             <BluetoothButton popup={popup} setPopup={setActivePopup} />
@@ -138,6 +141,7 @@ export default function Bar({ gdkmonitor }: { gdkmonitor: Gdk.Monitor }) {
             <MicrophoneButton popup={popup} setPopup={setActivePopup} />
             <DisplayButton popup={popup} setPopup={setActivePopup} />
             <PerformanceButton popup={popup} setPopup={setActivePopup} />
+            <NotificationsButton popup={popup} setPopup={setActivePopup} />
             <ClipboardButton popup={popup} setPopup={setActivePopup} />
             <SessionButton popup={popup} setPopup={setActivePopup} />
             <PowerButton popup={popup} setPopup={setActivePopup} />

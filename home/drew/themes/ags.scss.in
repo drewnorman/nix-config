@@ -39,8 +39,18 @@ menubutton > button:hover {
   background: @accentTint@;
 }
 
-.tray-item {
+/* Leave room for the scrollbar slider's negative GTK margins. */
+.tray-scroll scrollbar slider {
+  min-height: 12px;
+}
+
+.tray-grid flowboxchild {
+  padding: 0;
+}
+
+.tray-grid button.tray-item {
   min-width: 30px;
+  min-height: 30px;
   padding: 0 7px;
 }
 
@@ -106,6 +116,7 @@ menubutton > button:hover {
   background: transparent;
 }
 
+.notifications.unavailable,
 .row-label {
   color: @mutedForeground@;
 }

@@ -19,6 +19,18 @@ for _ in {1..100}; do
 done
 : "${WAYLAND_DISPLAY:?headless Sway did not start}"
 
+# Only the private headless output is available here. Compare frames without saving them.
+frame() { grim -t ppm - | cksum; }
+empty=$(frame)
+expect_frame() {
+  for _ in {1..30}; do
+    if [[ $1 == empty && $(frame) == "$empty" ]] || [[ $1 == visible && $(frame) != "$empty" ]]; then return 0; fi
+    sleep .05
+  done
+  echo "Expected $1 notification frame" >&2
+  return 1
+}
+
 for theme in "$@"; do
   mako -c "$theme" &
   daemon=$!
@@ -36,9 +48,19 @@ for theme in "$@"; do
   "$ready" || {
     echo "Mako failed to acquire the notification bus" >&2; exit 1
   }
-  makoctl reload
   notify-send -t 0 "Theme test"
-  makoctl list | grep -F "Theme test"
+  expect_frame visible
+  makoctl mode -a do-not-disturb
+  expect_frame empty
+  notify-send -u critical -t 0 "During DND"
+  makoctl reload
+  makoctl mode | grep -Fx do-not-disturb
+  makoctl list | grep -F "During DND"
+  expect_frame empty
+  makoctl mode -r do-not-disturb
+  expect_frame visible
+  makoctl dismiss --all
+  expect_frame empty
   kill "$daemon"
   wait "$daemon" || [[ $? == 143 ]]
 done
