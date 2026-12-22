@@ -399,7 +399,20 @@ makoctl mode -a do-not-disturb >/dev/null
 until_true matches '󰪑,󰪑,󰪑' icons notifications
 makoctl mode -r do-not-disturb >/dev/null
 until_true matches '󰂜,󰂜,󰂜' icons notifications
+matches ok widen notifications 1 390
+until_true matches left alignment notifications
 notify-send -t 0 'First synthetic notification'
+# A row through both surfaces should show the entire card, a gap and the popup.
+separate_panels() {
+  grim -o HEADLESS-1 -t ppm - | python3 -I -c '
+import sys
+frame = sys.stdin.buffer.read()
+row = frame[-(720 - 55) * 1280 * 3:][:1280 * 3]
+occupied = [row[x:x+3] != row[:3] for x in range(0, len(row), 3)]
+sys.exit(not (all(occupied[440:840]) and not occupied[850] and all(occupied[860:1240])))
+'
+}
+until_true separate_panels
 notify-send -t 0 'Second synthetic notification'
 matches ok choice 'Dismiss all notifications'
 empty_list() { [[ -z $(makoctl list) ]]; }
