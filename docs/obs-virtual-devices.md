@@ -8,7 +8,7 @@ The virtual camera carries video only. OBS sends monitored audio to **OBS Bus** 
 2. In **Settings → Audio → Advanced**, set **Monitoring Device** to **OBS Bus**. In **Advanced Audio Properties**, choose **Monitor and Output** for the microphone and any clips you want to send.
 3. Click **Start Virtual Camera**. In the receiving application, select **OBS Virtual Camera** and **OBS Mic**. Keep incoming audio out of the OBS mix to avoid feedback.
 
-For example, in Google Meet on Chromium, use headphones for the meeting output. For a birthday reveal, assign scene and clip hotkeys in **Settings → Hotkeys** and preview the next scene in Studio Mode. If clips sound muffled, check Meet’s noise cancellation setting.
+In Google Meet on Chromium, select **OBS Mic** as the microphone and headphones as the meeting output. Meet uses the same OBS bus as other applications. If clips sound muffled, check Meet’s noise cancellation setting. See [desktop audio controls](desktop.md#ags-controls-and-audio) for device selection and AirPods shortcuts.
 
 ## Troubleshooting and persistence
 
@@ -16,4 +16,4 @@ Use `pavucontrol` to inspect the audio devices. If a saved selection no longer r
 
 If **Start Virtual Camera** is missing after a system update, compare `uname -r` with `ls /run/current-system/kernel-modules/lib/modules`. The virtual camera module must match the running kernel. If they differ, reboot into the updated system when convenient.
 
-OBS saves scenes and profiles automatically in `~/.config/obs-studio`. This directory is persisted across reboots. To keep a portable backup, use **Scene Collection → Export** in OBS and save the JSON file in `documents` or another persisted directory.
+OBS saves scenes and profiles automatically in `~/.config/obs-studio`. This directory is persisted across reboots. Use **Scene Collection → Export** to save a scene collection as JSON in `~/documents` or another persisted directory. Back up referenced media and profiles separately.
