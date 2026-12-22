@@ -74,6 +74,7 @@ let
     name = "gammastep-toggle";
     runtimeInputs = with pkgs; [
       systemd
+      util-linux
       libnotify
     ];
     text = builtins.readFile ../../scripts/gammastep-toggle.sh;

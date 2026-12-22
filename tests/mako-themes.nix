@@ -12,8 +12,11 @@ pkgs.runCommand "mako-themes"
       grim
       libnotify
       mako
+      (python3.withPackages (p: [ p.pygobject3 ]))
       sway-unwrapped
     ];
+    PRESENTATION_TEST = ./presentation.py;
+    PRESENTATION_SOURCE = ../home/drew/scripts/presentation.py;
     FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.inconsolata ]; };
   }
   ''

@@ -10,3 +10,6 @@ font=Inconsolata Medium 11
 
 [mode=do-not-disturb]
 invisible=1
+
+[mode=drew-presentation]
+invisible=1

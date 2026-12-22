@@ -57,6 +57,17 @@ for theme in "$@"; do
   makoctl mode | grep -Fx do-not-disturb
   makoctl list | grep -F "During DND"
   expect_frame empty
+  # Either owner can leave while the other continues to suppress notifications.
+  makoctl mode -a drew-presentation
+  makoctl mode -r do-not-disturb
+  expect_frame empty
+  makoctl mode -r drew-presentation
+  expect_frame visible
+  makoctl mode -a drew-presentation
+  expect_frame empty
+  makoctl mode -a do-not-disturb
+  makoctl mode -r drew-presentation
+  expect_frame empty
   makoctl mode -r do-not-disturb
   expect_frame visible
   makoctl dismiss --all
@@ -64,3 +75,6 @@ for theme in "$@"; do
   kill "$daemon"
   wait "$daemon" || [[ $? == 143 ]]
 done
+
+DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" NOTIFY_SOCKET="$XDG_RUNTIME_DIR/ready" \
+  python3 -I "$PRESENTATION_TEST" "$PRESENTATION_SOURCE" "$1"

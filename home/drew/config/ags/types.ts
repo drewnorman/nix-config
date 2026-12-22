@@ -64,6 +64,7 @@ export type PopupName =
   | "performance"
   | "notifications"
   | "clipboard"
+  | "presentation"
   | "session"
   | "power"
 

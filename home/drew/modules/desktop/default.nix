@@ -17,6 +17,7 @@ in
     ./clipboard.nix
     ./displays.nix
     ./notifications.nix
+    ./presentation.nix
     ./sway.nix
     ./theme.nix
   ];

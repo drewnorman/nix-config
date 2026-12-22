@@ -28,6 +28,24 @@ if [[ $1 != inner ]]; then
 echo "$1" >> "$HOME/history-actions"
 MOCK
   chmod +x "$root/bin/clipboard-history"
+  # Only the manual DND operations talk to a real service (the private Mako).
+  printf '#!%s\n' "$BASH" >"$root/bin/presentation-mode"
+  cat >>"$root/bin/presentation-mode" <<'MOCK'
+case "$1" in
+  dnd-on|dnd-off) exec "$PRESENTATION_BIN" "$1" ;;
+  start|stop|recover) echo "$1" >> "$HOME/presentation-actions" ;;
+  *) exit 1 ;;
+esac
+MOCK
+  printf '#!%s\n' "$BASH" >"$root/bin/gammastep-status"
+  cat >>"$root/bin/gammastep-status" <<'MOCK'
+if [[ -e $XDG_RUNTIME_DIR/drew-presentation/restore-gammastep ]]; then
+  echo '{"running":false}'
+else
+  echo '{"running":true}'
+fi
+MOCK
+  chmod +x "$root/bin/presentation-mode" "$root/bin/gammastep-status"
   # Use a distinct config name so the host's Pulse drop-ins cannot load too.
   mkdir -p "$root/config/pipewire/isolated.conf.d"
   cp "$PULSE_CONFIG" "$root/config/pipewire/isolated.conf"
@@ -35,7 +53,8 @@ MOCK
   # The child can only see the disposable session and synthetic audio devices.
   env -i PATH="$PATH" HOME="$root" USER="$(id -un)" XDG_RUNTIME_DIR="$root" \
     XDG_CONFIG_HOME="$root/config" XDG_CACHE_HOME="$root/cache" XDG_STATE_HOME="$root/state" \
-    SWAY_BIN="$SWAY_BIN" GTK_USE_PORTAL=0 GDK_BACKEND=wayland GSK_RENDERER=cairo GTK_A11Y=none \
+    SWAY_BIN="$SWAY_BIN" PRESENTATION_BIN="${PRESENTATION_BIN:?}" \
+    GTK_USE_PORTAL=0 GDK_BACKEND=wayland GSK_RENDERER=cairo GTK_A11Y=none \
     dbus-run-session --config-file="$dir/private.conf" -- bash "$0" inner
   exit
 fi
@@ -116,7 +135,7 @@ includes() {
 open() { matches ok open "$1"; }
 triple='bar-HEADLESS-1 bar-HEADLESS-2 bar-HEADLESS-3'
 until_true matches "$triple" list
-until_true matches 45 count
+until_true matches 48 count
 until_true matches 7 focus
 timeout 20 python3 -B "$dir/terminals.py"
 kill "$terminal"
@@ -152,13 +171,13 @@ open clock
 until_true includes bar-popup-HEADLESS-1-clock list
 swaymsg -q output HEADLESS-1 disable
 until_true matches 'bar-HEADLESS-2 bar-HEADLESS-3' list
-until_true matches 30 count
+until_true matches 32 count
 swaymsg -q output HEADLESS-2 disable
 until_true matches 'bar-HEADLESS-3' list
-until_true matches 15 count
+until_true matches 16 count
 swaymsg -q 'output HEADLESS-1 enable; output HEADLESS-2 enable'
 until_true matches "$triple" list
-until_true matches 45 count
+until_true matches 48 count
 # The two controls must track independent defaults on every bar.
 open microphone
 until_true matches disabled slider microphone
@@ -289,7 +308,7 @@ matches "󰍃,󰍃,󰍃" icons session
 if includes 'clipboard' labels session; then exit 1; fi
 matches '󱘛,󱘛,󱘛' icons clipboard
 matches 'Clipboard history · Off' tip clipboard
-width=$(request clipboard-width)
+width=$(request icon-width clipboard session)
 [[ $width =~ ^[1-9][0-9]*$ ]]
 foreground=$(request icon-color session)
 [[ $foreground != missing ]]
@@ -303,7 +322,7 @@ until_true grep -qx start history-actions
 matches ok history on
 until_true matches 'Clipboard history · On' tip clipboard
 matches '󰅌,󰅌,󰅌' icons clipboard
-matches "$width" clipboard-width
+matches "$width" icon-width clipboard session
 matches "$foreground" icon-color clipboard
 echo "Clipboard icons share width $width and foreground $foreground"
 matches "󰍃,󰍃,󰍃" icons session
@@ -319,7 +338,7 @@ until_true grep -qx stop history-actions
 matches ok history off
 until_true matches 'Clipboard history · Off' tip clipboard
 matches '󱘛,󱘛,󱘛' icons clipboard
-matches "$width" clipboard-width
+matches "$width" icon-width clipboard session
 matches "$foreground" icon-color clipboard
 matches "󰍃,󰍃,󰍃" icons session
 open session
@@ -349,13 +368,13 @@ start_mako() {
 }
 start_mako
 matches '󰂜,󰂜,󰂜' icons notifications
-matches "$width" bell-width notifications
+matches "$width" icon-width notifications clipboard
 matches ok choice 'Restore last notification'
 makoctl mode -a unrelated >/dev/null
 until_true matches ok choice 'Enable Do Not Disturb'
 until_true matches 'Notifications · Do Not Disturb' tip notifications
 matches '󰪑,󰪑,󰪑' icons notifications
-matches "$width" bell-width notifications
+matches "$width" icon-width notifications clipboard
 matches ok choice 'Disable Do Not Disturb'
 until_true matches 'Notifications · Enabled' tip notifications
 makoctl mode | grep -Fx unrelated
@@ -376,6 +395,71 @@ wait "$daemon" || [[ $? == 143 ]]
 unset 'pids[-1]'
 until_true matches 'Notifications · Unavailable' tip notifications
 start_mako
+# Drive the two simulated user units separately from the real Mako modes.
+open session
+matches ok awake on
+until_true includes 'Disable keep awake' labels session
+matches "$width" icon-width session power
+if includes 'Presentation mode' labels session; then exit 1; fi
+open presentation
+until_true matches 'Presentation mode · Off' tip presentation
+matches '󱠍,󱠍,󱠍' icons presentation
+matches "$width" icon-width presentation tailscale
+matches "$foreground" icon-color presentation
+until_true matches ok choice 'Enable presentation mode'
+until_true grep -qx start presentation-actions
+mkdir -p drew-presentation
+touch drew-presentation/restore-gammastep
+makoctl mode -a drew-presentation >/dev/null
+matches ok presentation active
+until_true matches 'Presentation mode · Active' tip presentation
+matches '󰐯,󰐯,󰐯' icons presentation
+matches "$width" icon-width presentation tailscale
+until_true matches "$foreground" icon-color presentation
+matches '󰍃,󰍃,󰍃' icons session
+includes 'Automatic locking paused' labels presentation
+open display
+until_true includes 'Paused for presentation' labels display
+matches disabled choice 'Toggle Gammastep'
+open notifications
+until_true matches 'Notifications · Presentation mode' tip notifications
+matches '󰪑,󰪑,󰪑' icons notifications
+matches ok choice 'Enable Do Not Disturb'
+until_true matches 'Notifications · Presentation mode + DND' tip notifications
+# Manual DND alone must not conceal the loss of presentation's own suppression.
+makoctl mode -r drew-presentation >/dev/null
+open presentation
+until_true includes 'Protection incomplete' labels presentation
+matches '󰀪,󰀪,󰀪' icons presentation
+matches "$width" icon-width presentation tailscale
+matches '󰍃,󰍃,󰍃' icons session
+makoctl mode -a drew-presentation >/dev/null
+until_true matches 'Presentation mode · Active' tip presentation
+matches ok choice 'Disable presentation mode'
+until_true grep -qx stop presentation-actions
+rm drew-presentation/restore-gammastep
+makoctl mode -r drew-presentation >/dev/null
+matches ok presentation inactive
+until_true includes 'Presentation mode|Off' labels presentation
+matches '󱠍,󱠍,󱠍' icons presentation
+until_true matches "$foreground" icon-color presentation
+matches '󰍃,󰍃,󰍃' icons session
+matches 'Notifications · Do Not Disturb' tip notifications
+open session
+until_true includes 'Disable keep awake' labels session
+open display
+until_true includes 'Running' labels display
+open presentation
+matches ok presentation failed
+until_true matches ok choice 'Recover presentation mode'
+until_true grep -qx recover presentation-actions
+[[ $(<presentation-actions) == $'start\nstop\nrecover' ]]
+matches ok presentation inactive
+matches ok awake off
+until_true includes 'Presentation mode|Off' labels presentation
+open notifications
+until_true matches ok choice 'Disable Do Not Disturb'
+until_true matches 'Notifications · Enabled' tip notifications
 open notifications
 until_true matches "$triple" list
 # shellcheck disable=SC1091
@@ -384,11 +468,11 @@ matches ok tray add
 until_true matches 3 tray bars
 for batch in {1..6}; do
   for _ in {1..5}; do
-    for panel in power performance notifications tray speaker microphone network clipboard clock; do open "$panel"; done
+    for panel in power performance presentation notifications tray speaker microphone network clipboard clock; do open "$panel"; done
     open clock
   done
   until_true matches "$triple" list
-  until_true matches 45 count
+  until_true matches 48 count
   pss=$(request pss)
   [[ $pss =~ ^[0-9]+$ ]]
   echo "After $((batch * 5)) cycles, AGS PSS is $pss KiB"

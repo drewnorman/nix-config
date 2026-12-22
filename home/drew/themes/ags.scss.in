@@ -74,6 +74,11 @@ menubutton > button:hover {
   font-weight: 500;
 }
 
+.presentation.warning,
+.popover label.warning {
+  color: @dangerForeground@;
+}
+
 .popover {
   min-width: 260px;
   padding: 8px;
