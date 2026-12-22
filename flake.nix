@@ -77,6 +77,7 @@
           modules = [
             ./hosts/x1c-g9/configuration.nix
             ./hosts/x1c-g9/display-profiles.nix
+            ./hosts/x1c-g9/workstation-secrets.nix
             ./modules/nixos/btrfs-impermanence.nix
             ./modules/nixos/yubikey-sops.nix
             impermanence.nixosModules.impermanence
