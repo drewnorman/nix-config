@@ -26,7 +26,16 @@ def repositories(code):
             elif depth > 1 and path.name not in ("vendor", "node_modules"):
                 yield from scan(path, depth - 1)
 
-    for root in (code / "personal", code / "work"):
+    roots = Path.home() / ".config/workstation/project-roots"
+    try:
+        names = roots.read_text().splitlines()
+    except FileNotFoundError:
+        names = ["personal"]
+    # Only allow explicitly listed, immediate children of ~/code.
+    for name in dict.fromkeys(names):
+        if not name or name.startswith(".") or "/" in name or not name.isprintable():
+            raise RuntimeError("Invalid project root in private configuration")
+        root = code / name
         if not root.is_symlink():
             yield from scan(root, 3)
 
