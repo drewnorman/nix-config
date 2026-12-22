@@ -48,7 +48,14 @@ let
     }) display.workspaces
   ) displayLayout;
   byNumber = lib.sort (a: b: a.number < b.number) workspaces;
-  assignments = map (ws: "workspace ${toString ws.number} output ${ws.name}") byNumber;
+  # Sway saves this ordered list at workspace creation. Evacuation keeps
+  # the preferred owner, whereas an explicit workspace move promotes its target.
+  laptop = (builtins.head displayLayout).name;
+  assignments = map (
+    ws:
+    "workspace ${toString ws.number} output ${ws.name}"
+    + lib.optionalString (ws.name != laptop) " ${laptop}"
+  ) byNumber;
   backgrounds = [
     "set $panorama $HOME/.local/share/wallpapers/${theme.id}"
   ]

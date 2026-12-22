@@ -30,6 +30,18 @@ for (const count of [1, 2, 3]) {
     assert.notEqual(workspaceKey(all[0]), workspaceKey({ ...all[0], [flag]: !all[0][flag] }))
   assert.equal(workspaceSlots({ outputs, workspaces: [{ num: 1 }] }, owners, "A").length, 0)
 }
+// Actual placement wins for a reconnected monitor, fallback or manual move.
+for (const output of ["DP-5", "A", "B"]) {
+  const active = ["B", "DP-5", "A"]
+  const state = {
+    outputs: active.map((name) => ({ name, active: true })),
+    workspaces: [{ num: 3, output, visible: true }],
+  }
+  assert.deepEqual(
+    active.filter((name) => workspaceSlots(state, owners, name).length > 0),
+    [output],
+  )
+}
 assert.equal(swayEvent('{"change":"title","container":{}}')?.refresh, false)
 for (const change of ["urgent", "move", "new", "close", "floating"])
   assert.equal(swayEvent(JSON.stringify({ change, container: {} }))?.refresh, true)
