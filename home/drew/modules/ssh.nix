@@ -4,30 +4,22 @@
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
-    includes = [ "~/.ssh/config.local" ];
+    includes = [
+      "~/.ssh/config.local"
+      "~/.config/workstation/ssh"
+    ];
     settings = {
-      "github.com" = config.lib.dag.entryBefore [ "wildcardIdentity" ] {
+      "github.com" = {
         User = "git";
         IdentityFile = "~/.ssh/git@github.com";
         IdentitiesOnly = true;
       };
 
-      "ssh.bitbucket.org" = config.lib.dag.entryBefore [ "wildcardIdentity" ] {
+      "ssh.bitbucket.org" = {
         User = "git";
         IdentityFile = "~/.ssh/git@bitbucket.org";
         IdentitiesOnly = true;
       };
-
-      wildcardIdentity =
-        config.lib.dag.entryAfter
-          [
-            "github.com"
-            "ssh.bitbucket.org"
-          ]
-          {
-            header = "Host *";
-            IdentityFile = "~/.ssh/%r@%h";
-          };
     };
   };
   home.file.".ssh/config".force = true;
