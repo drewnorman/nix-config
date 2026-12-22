@@ -327,9 +327,17 @@ until_true includes 'Enable keep awake' labels session
 matches "󰍃,󰍃,󰍃" icons session
 open session
 until_true matches "$triple" list
+open power
+until_true includes 'TLP profile' labels power
+open performance
+until_true matches "" labels power
+until_true includes 'Failed system services|0|Failed user services|0' labels performance
+until_true includes 'GiB (' labels performance
+open performance
+until_true matches "" labels performance
 for batch in {1..6}; do
   for _ in {1..5}; do
-    for panel in performance speaker microphone network clipboard clock; do open "$panel"; done
+    for panel in power performance speaker microphone network clipboard clock; do open "$panel"; done
     open clock
   done
   until_true matches "$triple" list

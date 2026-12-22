@@ -14,25 +14,34 @@ export function read(path: string) {
   }
 }
 
-export function sensorPath() {
-  const zones = []
+function matchingFiles(directory: string, pattern: RegExp) {
+  const paths: string[] = []
   try {
-    const dir = Gio.File.new_for_path("/sys/class/thermal")
+    const dir = Gio.File.new_for_path(directory)
     const entries = dir.enumerate_children("standard::name", Gio.FileQueryInfoFlags.NONE, null)
     try {
       for (let entry = entries.next_file(null); entry; entry = entries.next_file(null)) {
         const name = entry.get_name()
-        if (!/^thermal_zone\d+$/.test(name)) continue
-        const path = "/sys/class/thermal/" + name
-        zones.push({ path, type: read(path + "/type") })
+        if (pattern.test(name)) paths.push(directory + "/" + name)
       }
     } finally {
       entries.close(null)
     }
   } catch {
-    return
+    return []
   }
-  return cpuSensor(zones)
+  return paths.sort()
+}
+
+export function sensorPath() {
+  const zones = matchingFiles("/sys/class/thermal", /^thermal_zone\d+$/)
+  return cpuSensor(zones.map((path) => ({ path, type: read(path + "/type") })))
+}
+
+export function fanPaths() {
+  return matchingFiles("/sys/class/hwmon", /^hwmon\d+$/)
+    .filter((path) => read(path + "/name") === "thinkpad")
+    .flatMap((path) => matchingFiles(path, /^fan\d+_input$/))
 }
 
 function powerState() {

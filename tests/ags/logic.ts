@@ -11,6 +11,11 @@ import {
   cpuSensor,
   temperature,
   batteryIcon,
+  capacity,
+  failedServiceCount,
+  fanSpeeds,
+  kernelReboot,
+  zramUsage,
 } from "../../home/drew/config/ags/lib/metrics"
 
 const owners = [
@@ -110,8 +115,32 @@ assert.equal(
   "b/temp",
 )
 assert.equal(cpuSensor([]), undefined)
+assert.equal(cpuSensor([{ path: "a", type: "TCPU" }]), undefined)
 assert.equal(temperature("43800"), 44)
 for (const bad of ["", "9x", "-273000"]) assert.equal(temperature(bad), undefined)
+assert.equal(fanSpeeds(["0", "3489"]), "0 / 3489 RPM")
+assert.equal(fanSpeeds(["", "bad"]), undefined)
+const swaps = "/swapfile file 9999 1300 -1\n/dev/zram0 partition 1048576 524288 5"
+assert.equal(zramUsage(swaps + "\n/dev/zram1 partition 1048576 0 5"), "0.5 / 2.0 GiB (25%)")
+assert.equal(zramUsage("/swapfile file 9999 1300 -1"), undefined)
+assert.equal(zramUsage("/dev/zram0 partition 1024 1025 5"), undefined)
+assert.equal(capacity(178 * 2 ** 30, 373 * 2 ** 30), "178.0 / 373.0 GiB (48%)")
+assert.equal(capacity(1, 0), undefined)
+assert.equal(failedServiceCount([[]]), 0)
+assert.equal(failedServiceCount(undefined), undefined)
+assert.equal(
+  failedServiceCount([
+    [
+      ["bad.service", "", "loaded", "failed"],
+      ["ok.service", "", "loaded", "inactive"],
+      ["bad.mount", "", "loaded", "failed"],
+    ],
+  ]),
+  1,
+)
+assert.equal(kernelReboot("/linux/a\n/linux/a"), "Not required")
+assert.equal(kernelReboot("/linux/a\n/linux/b"), "Required")
+assert.equal(kernelReboot("/linux/a"), undefined)
 assert.equal(batteryIcon("0", ""), "?")
 assert.notEqual(batteryIcon("0", "15"), batteryIcon("1", "15"))
 console.log("AGS logic checks passed")
