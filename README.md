@@ -14,6 +14,8 @@ before rebooting with new application data. Keep independent backups.
 | Task | Guide |
 | --- | --- |
 | Install, reuse existing storage or recover a failed boot | [Installation and recovery](INSTALL.md) |
+| Prepare private Git, SSH and project settings before the first switch | [Private development settings](docs/private-development.md) |
+| Review tracked files and outgoing Git history | [Publication checks](docs/maintenance.md#before-publication) |
 | Check a change, update inputs, diagnose a problem or roll back | [Workstation maintenance](docs/maintenance.md) |
 | Find keybindings, manage displays, switch themes or troubleshoot Firefox | [Sway desktop](docs/desktop.md) |
 | Launch projects, use development shells, recover Neovim or diagnose local routes | [Development](docs/development.md) |

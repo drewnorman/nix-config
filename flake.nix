@@ -98,6 +98,7 @@
         lint = import ./tests/lint.nix { inherit pkgs drew; };
         project-launcher = import ./tests/project-launcher.nix { inherit pkgs drew; };
         private-identities = import ./tests/private-identities.nix { inherit pkgs drew; };
+        privacy = import ./tests/privacy.nix { inherit pkgs; };
         sway-controls = import ./tests/sway-controls.nix { inherit pkgs drew; };
         screenshots = import ./tests/screenshots.nix { inherit pkgs drew; };
         clipboard-history = import ./tests/clipboard-history.nix { inherit pkgs drew; };

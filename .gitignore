@@ -2,3 +2,15 @@
 /nvim.log
 /result
 /result-*
+
+# Private workstation files and local exports
+.env
+.env.local
+*.decrypted.yaml
+*.key
+*.p12
+*.pem
+*.har
+/keys.txt
+/diagnostics/
+/screenshots/

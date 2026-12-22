@@ -15,6 +15,8 @@ Git hooks path to `.githooks` for Conventional Commits.
 
 | Command | What it does |
 | --- | --- |
+| `just check-privacy` | Scans the index and tracked working files before a build. |
+| `just check-publish` | Scans every committed tree and commit identity in the outgoing range. |
 | `just fmt` | Rewrites files with [treefmt](../treefmt.nix). Review the diff. |
 | `just check-fmt` | Builds the formatting check without rewriting the checkout. Markdown needs a separate link and example review. |
 | `just lint` | Runs [static checks and helper regressions](../tests/lint.nix), including Sway validation and AGS type checking. |
@@ -50,6 +52,30 @@ Nix can reuse an existing successful result.
 )
 ```
 
+## Before publication
+
+Run `just check-privacy` after staging the intended files and before importing
+the flake. The [scanner](../scripts/check-privacy.py) resolves its tools from
+the locked Nixpkgs input without copying the checkout into the Nix store.
+It checks the index and tracked working files independently. Untracked files
+are outside its scope. Keep private files and captures outside the repository.
+
+After committing, verify the local upstream reference against the intended
+remote. Run `just check-publish` for `origin/master..HEAD` or pass another
+verified ancestor. Use `just check-publish full` to audit all history reachable
+from `HEAD`, including a replacement history with a different root. These
+commands read local Git data only and never push. The history check requires
+a clean tracked tree, checks both author and committer for GitHub noreply
+addresses and includes intermediate versions, even when later removed.
+
+Both commands run Gitleaks on text, check for common workstation identifiers
+and verify the flat encrypted field format under `secrets/`. They suppress
+matched lines. Review the diff, file names, binary assets and unusual network
+or identity details separately. The format check does not prove decryption.
+Stop on findings and inspect them privately. Publishing a cleanup commit
+alone leaves earlier versions accessible. Publish only the reviewed branch
+and keep backup and safety references local.
+
 ## Update inputs
 
 **Changes `flake.lock`.** Choose one command. Start with a clean tracked
@@ -75,6 +101,15 @@ To reject the proposal, first confirm the unstaged lockfile diff contains only
 that update. **`git restore --worktree -- flake.lock` discards those edits.**
 
 ## Compare and activate
+
+**First switch to private workstation settings.** While the original revision
+is available, [prepare private development settings](private-development.md)
+and [verify all three SOPS files](../secrets/README.md#verification) before
+activation. Run the isolated machine-key check as root. Keep the previous
+generation and private backups until Git, SSH, project discovery and the two
+[Firefox mappings](desktop.md#firefox-personal-and-work) have been verified.
+Keep migration and activation logs private because old links may contain
+profile directory names.
 
 Before changing the system, record the current generation and a bootable
 fallback. These commands only inspect state.
