@@ -1,13 +1,28 @@
-anchor=top-center
-width=400
-height=300
-margin=15
-padding=10
-border-color=@accent@FF
+anchor=top-left
+width=340
+height=120
+margin=8
+outer-margin=8
+padding=10,12
+max-visible=2
+max-icon-size=32
+default-timeout=6000
+ignore-timeout=0
+
+border-color=@subtleBackground@FF
 border-size=1
+border-radius=0
 background-color=@background@FF
 text-color=@foreground@FF
 font=Inconsolata Medium 11
+
+[urgency=critical]
+border-color=@dangerForeground@FF
+default-timeout=0
+
+[hidden]
+format=+%h more
+padding=4,12
 
 [mode=do-not-disturb]
 invisible=1

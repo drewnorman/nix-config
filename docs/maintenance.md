@@ -222,6 +222,22 @@ gap. Inspect logs locally and redact private data before sharing.
 | Microphone or virtual camera missing | Check the [OBS routing and kernel guidance](obs-virtual-devices.md) before changing defaults. |
 | Storage pressure or errors | Check `df -h / /nix /persist`, device error counters and scrub status. All three mounts share capacity. For detailed data and metadata usage, `sudo btrfs filesystem usage /` is a privileged inspection. |
 
+### AGS Inhibit portal warning
+
+GDK can log `Cannot get portal org.freedesktop.portal.Inhibit version` once
+when AGS starts. The NixOS Sway module deliberately sets
+`org.freedesktop.impl.portal.Inhibit=none` in
+`/etc/xdg/xdg-desktop-portal/sway-portals.conf`. The GTK backend can report
+success without preventing idle under Sway. Leaving this portal disabled
+lets Firefox fall back to Wayland idle inhibition.
+
+[Keep Awake](../home/drew/config/ags/services/session.ts) uses
+`systemd-inhibit` and [Presentation](../home/drew/scripts/presentation.py)
+calls logind directly. A single startup warning needs no action. If it
+repeats during one run or the screen locks unexpectedly, inspect
+`journalctl --user -b -u ags.service` and check `systemd-inhibit --list`
+for an idle and sleep block while the relevant control is active.
+
 ### Storage and hardware
 
 Inspect scheduled work with `systemctl list-timers --all fstrim.timer btrfs-scrub@-.timer`.

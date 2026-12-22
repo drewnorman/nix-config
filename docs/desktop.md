@@ -149,10 +149,16 @@ blanking and Gammastep, and suppresses Mako banners. Manual lock still works.
 Disabling presentation restores Gammastep only if previously running and
 leaves Keep Awake and manual Do Not Disturb alone.
 
-Mako banners appear below the center of the bar. **Notifications** can
-dismiss all, restore the last notification or toggle manual Do Not Disturb
-(`do-not-disturb`). Banners stay hidden if either that mode or
-`drew-presentation` is active.
+[Mako banners](../home/drew/themes/mako.conf.in) stack downward from the top
+left, below the workspace buttons on the focused display. Mako shows up
+to two banners and a count of any others. Unless an application specifies
+a timeout, ordinary banners expire after six seconds and critical ones
+stay until dismissed.
+
+Right-click a banner to dismiss it. **Notifications** can dismiss all,
+restore the last notification or toggle manual Do Not Disturb
+(`do-not-disturb`). Both banners and the count stay hidden while either
+that mode or `drew-presentation` is active.
 
 If the Presentation popup says **Protection incomplete**, stop sharing
 before troubleshooting and disable presentation. If it says **Recovery
