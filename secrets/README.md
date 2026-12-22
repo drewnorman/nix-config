@@ -2,8 +2,17 @@
 
 For a reinstall or a lost machine key, follow the
 [installation guide](../INSTALL.md#restore-the-sops-identity-before-installing).
-The authentication file `secrets/x1c-g9.yaml` and monitor identities in
-`secrets/x1c-g9-displays.yaml` share two kinds of SOPS recipient.
+Three encrypted files share the same SOPS recipients.
+
+- `secrets/x1c-g9.yaml` contains the password hash and PAM U2F mapping.
+- `secrets/x1c-g9-displays.yaml` contains the external monitor serials.
+- `secrets/x1c-g9-workstation.yaml` contains the manual Gammastep coordinates,
+  Bluetooth address and Firefox directory basenames. Edit with
+  `sops edit secrets/x1c-g9-workstation.yaml`. Keep all five values as strings,
+  without trailing newlines. Use a single directory name per profile, never
+  an absolute path. Keep the two profiles distinct.
+
+Each file supports unattended activation and independent recovery.
 
 - The machine age recipient allows unattended decryption during activation.
 - Enrolled OpenPGP recipients allow editing and recovery without the machine key.
@@ -14,8 +23,8 @@ with a password fallback. Optional [FIDO2 disk unlock](../INSTALL.md#optional-fi
 works in the initrd. Enrolling one does not configure the others. See the
 [NixOS policy](../modules/nixos/yubikey-sops.nix).
 
-Keep private identities, decrypted files, hashes, mappings and monitor
-serials out of Git, the Nix store and logs. Use a private terminal and a
+Keep private identities, decrypted files, hashes, mappings and private
+workstation values out of Git, the Nix store and logs. Use a private terminal and a
 trusted editor without persistent plaintext backups. Do not share card
 status, key listings or rendered display configurations.
 
@@ -97,13 +106,14 @@ gpg --armor --export YOUR_KEY_FINGERPRINT > yubikey-openpgp-public.asc
 To enroll an additional recovery key, append its encryption subkey fingerprint
 to the existing comma-separated `pgp` value for this host in `.sops.yaml`.
 With a current recipient available for decryption and all recipient public
-keys imported, review and apply the recipient change to both encrypted files.
+keys imported, review and apply the recipient change to all three encrypted files.
 Preserve the machine recipient and existing recovery keys. Verify both
 recovery and unattended decryption before relying on the new setup.
 
 ```sh
 sops updatekeys secrets/x1c-g9.yaml
 sops updatekeys secrets/x1c-g9-displays.yaml
+sops updatekeys secrets/x1c-g9-workstation.yaml
 ```
 
 ## Updating the authentication secrets
@@ -126,7 +136,7 @@ pamu2fcfg -u drew
 
 ## Verification
 
-As the recovery user, check both files in an environment where only the
+As the recovery user, check all three files in an environment where only the
 intended OpenPGP recipient can decrypt them. A successful decrypt with
 other identities available does not establish which key worked. These
 checks discard the plaintext and may require a PIN or touch.
@@ -134,6 +144,7 @@ checks discard the plaintext and may require a PIN or touch.
 ```sh
 sops decrypt secrets/x1c-g9.yaml >/dev/null
 sops decrypt secrets/x1c-g9-displays.yaml >/dev/null
+sops decrypt secrets/x1c-g9-workstation.yaml >/dev/null
 ```
 
 To verify unattended activation, use the isolated age-key check in the

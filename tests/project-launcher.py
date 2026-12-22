@@ -35,7 +35,22 @@ subprocess.run(["zoxide", "add", second, personal / "plain"], check=True)
 name = launcher["session_name"]
 assert name(first) != name(second)
 assert name(first) == name(Path(str(first)))
-assert set(launcher["repositories"](code)) == {first, second, odd, linked}
+discover = launcher["repositories"]
+assert set(discover(code)) == {first, linked}
+roots = Path.home() / ".config/workstation/project-roots"
+roots.parent.mkdir(parents=True)
+(code / "alias").symlink_to(work)
+for invalid in ("..", "../work", "/tmp", "work/subfolder", ".hidden", "work\t"):
+    roots.write_text(invalid)
+    try:
+        list(discover(code))
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("Unsafe root accepted")
+roots.write_text("personal\nwork\nwork\nalias\n")
+assert len(list(discover(code))) == 4
+assert set(discover(code)) == {first, second, odd, linked}
 assert launcher["ranked"](code, {}, None)[0] == second
 sessions = {name(first): ("$2", 8), name(odd): ("$3", 3)}
 projects = launcher["ranked"](code, sessions, name(odd))

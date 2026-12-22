@@ -5,10 +5,14 @@
 }:
 let
   inherit (drew.xdg) configFile;
+  coordinates = [
+    "gammastep-latitude"
+    "gammastep-longitude"
+  ];
   fixture = pkgs.writeText "display-templates.json" (
     builtins.toJSON {
       placeholderBySecretName = pkgs.lib.filterAttrs (
-        k: _: pkgs.lib.hasPrefix "display-" k
+        k: _: pkgs.lib.hasPrefix "display-" k || builtins.elem k coordinates
       ) sops.placeholder;
       templates =
         map
@@ -27,6 +31,7 @@ let
           [
             "display-ids.conf"
             "display-profiles.conf"
+            "gammastep.ini"
           ];
       secrets =
         map
@@ -41,7 +46,20 @@ let
           [
             "center"
             "right"
-          ];
+          ]
+        ++ map (
+          name:
+          let
+            secret = sops.secrets.${name};
+          in
+          assert secret.owner == "root" && secret.mode == "0400";
+          {
+            inherit name;
+            inherit (secret) key format mode;
+            path = "%r/secrets/${name}";
+            sopsFile = "monitors.yaml";
+          }
+        ) coordinates;
       userMode = true;
       ageKeyFile = "identity";
       symlinkPath = "%r/secrets";
@@ -60,6 +78,7 @@ pkgs.runCommand "display-profiles-test"
       alacritty
       dbus
       kanshi
+      gammastep
       python3
       sway-unwrapped
       stdenv.cc
@@ -80,6 +99,9 @@ pkgs.runCommand "display-profiles-test"
     cp ${configFile."sway/wallpapers.conf".source} backgrounds
     cp ${configFile."kanshi/config".source} kanshi.in
     ln -s ${builtins.head drew.systemd.user.services.kanshi.Service.ExecStart} start-kanshi
+    test "$(readlink ${configFile."gammastep/config.ini".source})" = "${
+      sops.templates."gammastep.ini".path
+    }"
     cp ${fixture} manifest.json
     env -i PATH="$PATH" HOME="$PWD/home" XDG_RUNTIME_DIR="$PWD/runtime" \
       FONTCONFIG_FILE="$FONTCONFIG_FILE" LIBGL_ALWAYS_SOFTWARE=1 \

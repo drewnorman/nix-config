@@ -46,7 +46,7 @@ let
 in
 {
   home.file = {
-    ".mozilla/firefox/personal/user.js".text = userJs personal;
-    ".mozilla/firefox/work/user.js".text = userJs work;
+    ".config/firefox-preferences/personal.js".text = userJs personal;
+    ".config/firefox-preferences/work.js".text = userJs work;
   };
 }

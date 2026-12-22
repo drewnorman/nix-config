@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ osConfig, pkgs, ... }:
 
 let
   airpods =
@@ -14,7 +14,7 @@ let
       ];
       runtimeEnv = {
         ACTION = action;
-        AIRPODS_ADDRESS = "REDACTED";
+        AIRPODS_ADDRESS_FILE = osConfig.sops.secrets.airpods-address.path or "";
       };
       text = builtins.readFile ../../scripts/airpods.sh;
     };

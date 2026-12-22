@@ -1,5 +1,7 @@
 # Development environments
 
+Before the first switch, [prepare the private Git, SSH and project settings](private-development.md).
+
 ## Project sessions
 
 **Alt+P** opens the project picker. **Enter** focuses, reattaches or creates
@@ -9,7 +11,9 @@ loading the trusted direnv environment before the first prompt. **Esc**
 cancels. Discovery never grants trust to an `.envrc`.
 
 If a project is missing, check for a `.git` file or directory within three
-levels under `~/code/personal` or `~/code/work`. The
+levels under one of the directories named in
+`~/.config/workstation/project-roots`. List one immediate child of `~/code` per
+line. If the file is absent, only `personal` is searched. The
 [launcher](../home/drew/scripts/project-launcher.py) skips hidden directories
 and symlinks, avoids descending into `vendor` and `node_modules`, and stops at
 the first repository on each path. It ranks the focused project, existing

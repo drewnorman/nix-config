@@ -3,8 +3,8 @@
 let
   inherit (pkgs) lib;
   profiles = import ../home/drew/modules/firefox.nix;
-  personal = ".mozilla/firefox/personal/user.js";
-  work = ".mozilla/firefox/work/user.js";
+  personal = ".config/firefox-preferences/personal.js";
+  work = ".config/firefox-preferences/work.js";
   checkVariant =
     isDark:
     let
@@ -42,4 +42,10 @@ assert lib.assertMsg (lib.all (path: home.file.${path}.text == active.${path}.te
   personal
   work
 ]) "Home Manager did not install both Firefox configurations";
-pkgs.runCommand "firefox-profiles" { } "touch $out"
+assert lib.assertMsg (lib.all (path: !(lib.hasPrefix ".mozilla/firefox/" path)) (
+  builtins.attrNames home.file
+)) "Firefox profile paths must stay outside the Home Manager file set";
+pkgs.runCommand "firefox-profiles" { } ''
+  ${pkgs.python3}/bin/python3 -I ${./firefox-profiles.py} ${../home/drew/scripts/firefox-profiles.py}
+  touch "$out"
+''

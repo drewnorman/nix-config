@@ -29,7 +29,8 @@ pkgs.runCommand "project-launcher-test"
 
     export HOME="$TMPDIR" XDG_RUNTIME_DIR="$TMPDIR" TMUX_TMPDIR="$TMPDIR" SHELL=${pkgs.fish}/bin/fish
     export LIBGL_ALWAYS_SOFTWARE=1 __EGL_VENDOR_LIBRARY_DIRS=${pkgs.mesa}/share/glvnd/egl_vendor.d
-    mkdir -p .config/{fish,tmux} code/personal/alpha/.git code/work/client/beta/.git
+    mkdir -p .config/{fish,tmux,workstation} code/personal/alpha/.git code/work/client/beta/.git
+    printf '%s\n' personal work > .config/workstation/project-roots
     cp ${../home/drew/config/fish/session.fish} .config/fish/config.fish
     cp ${drew.xdg.configFile."tmux/tmux.conf".source} .config/tmux/tmux.conf
     grep -E '^set \$mod |project-launcher|drew-project-picker' ${swayConfig} > sway.conf

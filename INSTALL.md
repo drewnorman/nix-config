@@ -3,7 +3,7 @@
 ## ThinkPad X1 Carbon Gen 9 (`x1c-g9`)
 
 Use trusted NixOS installer media booted in UEFI mode and a trusted copy of
-the intended checkout, including its lockfile and both encrypted files.
+the intended checkout, including its lockfile and all three encrypted files.
 Verify the revision before starting. This guide assumes the LUKS
 container, LVM volumes, Btrfs filesystem, swap and shared EFI system partition
 (ESP) already exist. It does not partition or format a disk.
@@ -29,6 +29,8 @@ Do not use these device paths on a different layout or format the shared ESP.
 ```bash
 lsblk -o NAME,SIZE,TYPE,FSTYPE,UUID,MOUNTPOINTS
 ls -la /mnt
+read -r -p 'Verified LUKS UUID: ' luks_uuid
+read -r -p 'Verified ESP UUID: ' esp_uuid
 ```
 
 **Unlock and activate** only if needed. These operations change the
@@ -36,7 +38,7 @@ installer's device mappings. Confirm that `vg` belongs to the intended
 decrypted device and that the NixOS filesystem is offline before mounting it.
 
 ```bash
-cryptsetup open /dev/disk/by-uuid/00000000-0000-0000-0000-000000000000 crypted
+cryptsetup open "/dev/disk/by-uuid/${luks_uuid:?}" crypted
 vgchange -ay vg
 lvs -o vg_name,lv_name,lv_size,devices
 lsblk -o NAME,SIZE,TYPE,FSTYPE,UUID,MOUNTPOINTS
@@ -96,7 +98,7 @@ mount -o subvol=root,compress=zstd,noatime /dev/vg/nixos /mnt
 mkdir -p /mnt/{boot,nix,persist}
 mount -o subvol=nix,compress=zstd,noatime /dev/vg/nixos /mnt/nix
 mount -o subvol=persist,compress=zstd,noatime /dev/vg/nixos /mnt/persist
-mount -o fmask=0077,dmask=0077 /dev/disk/by-uuid/0000-0000 /mnt/boot
+mount -o fmask=0077,dmask=0077 "/dev/disk/by-uuid/${esp_uuid:?}" /mnt/boot
 swapon /dev/vg/nixos-swap
 findmnt -R /mnt -o TARGET,SOURCE,FSTYPE,FSROOT
 ```
@@ -110,8 +112,9 @@ A key written into the ephemeral root disappears at the next boot.
 
 Work from the checkout root. The [authentication module](modules/nixos/yubikey-sops.nix)
 uses the machine age identity for Drew's declarative password hash and PAM
-U2F mapping. [Display profiles](hosts/x1c-g9/display-profiles.nix) also
-require it. Keep private keys, decrypted files and monitor serials outside
+U2F mapping. [Display profiles](hosts/x1c-g9/display-profiles.nix) and
+[workstation settings](hosts/x1c-g9/workstation-secrets.nix) also require it.
+Keep private keys and decrypted settings outside
 Git, the Nix store and diagnostic output.
 
 ```bash
@@ -143,7 +146,7 @@ test ! -e "$machine_key" && test ! -L "$machine_key" &&
 ```
 
 **Lost machine key.** Only if the path is absent and a working OpenPGP
-recipient can [decrypt both files](secrets/README.md#verification), generate
+recipient can [decrypt all three files](secrets/README.md#verification), generate
 a replacement and print its public recipient. If neither recovery route is
 available, stop.
 
@@ -157,7 +160,7 @@ In the checkout used for installation, replace the machine's `age` recipient in
 `.sops.yaml` with that public value. Keep the existing PGP recipients. With
 an enrolled YubiKey connected, run the following as the user whose GPG keyring
 contains the recipient public keys. Confirm the displayed change swaps only the
-machine recipient. Keep the recipient rule and both updated files
+machine recipient. Keep the recipient rule and all three updated files
 together for future rebuilds. Back up the new private identity securely
 outside the checkout.
 
@@ -165,6 +168,7 @@ outside the checkout.
 gpg --card-status
 sops updatekeys secrets/x1c-g9.yaml
 sops updatekeys secrets/x1c-g9-displays.yaml
+sops updatekeys secrets/x1c-g9-workstation.yaml
 ```
 
 **Verify the machine identity before installing.** Return to the root Bash
@@ -177,7 +181,7 @@ if decryption succeeds. The plaintext is discarded.
   set -eu
   verify_home=$(mktemp -d)
   trap 'rmdir "$verify_home" 2>/dev/null || true' EXIT
-  for file in secrets/x1c-g9.yaml secrets/x1c-g9-displays.yaml; do
+  for file in secrets/x1c-g9.yaml secrets/x1c-g9-displays.yaml secrets/x1c-g9-workstation.yaml; do
     env -i HOME="$verify_home" PATH="$PATH" SOPS_GPG_EXEC=false \
       SOPS_AGE_KEY_FILE="$machine_key" sops decrypt "$file" >/dev/null
   done
@@ -186,7 +190,7 @@ if decryption succeeds. The plaintext is discarded.
 
 ### Install
 
-**Privileged writes.** Recheck the mounts and successful decryption of both
+**Privileged writes.** Recheck the mounts and successful decryption of all three
 files. From the trusted checkout, install the target system, system profile
 and bootloader. This can update EFI boot entries.
 
@@ -198,6 +202,8 @@ Check for errors before shutting down the installer and booting from disk.
 The first boot replaces the ephemeral root. Keep a recoverable copy of the
 exact revision and any recipient changes. On the installed system, keep the
 checkout at `~/code/personal/nix-config` for the editor and development shells.
+Restore [private development settings](docs/private-development.md#fresh-installation-or-manual-recovery)
+before relying on Git, SSH or the project launcher.
 
 ### First boot checks
 
@@ -234,10 +240,13 @@ before the root mount. From the checkout, run `just persistence-audit` and
 **Changes the LUKS header.** Only enroll a device if required, after
 confirming the exact LUKS target and a working independent recovery
 passphrase. Keep that passphrase. This step is separate from PAM U2F
-and OpenPGP enrollment.
+and OpenPGP enrollment. In Bash, inspect the installed system again and
+compare the identifier with the hardware configuration before enrollment.
 
-```sh
-sudo systemd-cryptenroll --fido2-device=auto /dev/disk/by-uuid/00000000-0000-0000-0000-000000000000
+```bash
+lsblk -o NAME,SIZE,TYPE,FSTYPE,UUID,MOUNTPOINTS
+read -r -p 'Verified LUKS UUID: ' luks_uuid
+sudo systemd-cryptenroll --fido2-device=auto "/dev/disk/by-uuid/${luks_uuid:?}"
 ```
 
 ### Recovering an interrupted root rollback

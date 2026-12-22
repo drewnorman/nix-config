@@ -185,15 +185,25 @@ activation. **Alt+Shift+C+R** reloads live Sway, including display handling.
 
 ## Firefox Personal and Work
 
-Firefox owns the profile group, names and directories. The Work profile
-can exist in the group without a separate entry in `profiles.ini`. Home Manager writes
-only [the two user.js files](../home/drew/modules/firefox.nix) under
-`~/.mozilla/firefox/`. Firefox applies them at startup.
+Firefox owns the profile group, names and directories. The Work profile can
+belong to the group without a separate entry in `profiles.ini`. Store just the
+two directory basenames in `firefox-personal-directory` and
+`firefox-work-directory` in the [encrypted workstation file](../secrets/README.md).
+Use distinct names, preserving spaces. Keep these names out of Git and logs.
 
-| Profile | Directory | Examples of managed preferences |
-| --- | --- | --- |
-| Personal | `personal` | HTTPS-only mode, prompt for download location |
-| Work | `work` | Sanitize on shutdown, hide sponsored content |
+Home Manager generates [two preference files](../home/drew/modules/firefox.nix)
+and [links each one](../home/drew/scripts/firefox-profiles.py) as `user.js` in
+the corresponding existing directory under `~/.mozilla/firefox/`. Firefox applies
+them at startup. Personal uses HTTPS-only mode and prompts for download locations.
+Work sanitizes on shutdown and hides sponsored content.
+
+Activation checks both destinations before retiring the old Home Manager links.
+It rejects symlinked directories and unmanaged `user.js` files. Preserve any
+conflicting file separately before retrying. Missing profiles are skipped. After
+creating or restoring one in Firefox, activate again and restart Firefox.
+The links point directly into the Home Manager generation so rolling back can
+restore the previous links. Before changing a mapping, close Firefox and remove
+only the obsolete managed link from the former directory.
 
 Both follow the theme and preserve cookies and site storage on shutdown.
 Bookmarks, history, credentials and sessions remain mutable in persisted

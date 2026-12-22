@@ -4,6 +4,10 @@
       ".cache/nix"
       ".config/configstore"
       ".config/obs-studio"
+      {
+        directory = ".config/workstation";
+        mode = "0700";
+      }
       ".local/share/password-store"
       ".local/state"
       ".password-store"

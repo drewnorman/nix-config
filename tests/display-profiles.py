@@ -63,12 +63,21 @@ run("age-keygen", "-o", "identity", stderr=sp.DEVNULL)
 recipient = run("age-keygen", "-y", "identity")
 Path("monitors.yaml").write_text(run(
     "sops", "encrypt", "--age", recipient, "--input-type", "json", "--output-type", "yaml",
-    "/dev/stdin", input=json.dumps({"center": "TEST-C", "right": "TEST-R"})) + "\n")
+    "/dev/stdin", input=json.dumps({
+        "center": "TEST-C", "right": "TEST-R",
+        "gammastep-latitude": "0.0", "gammastep-longitude": "0.0",
+    })) + "\n")
 run("sops-install-secrets", "-ignore-passwd", "manifest.json")
 rendered = runtime / "secrets/rendered"
-for path in ("display-ids.conf", "display-profiles.conf"):
+for path in ("display-ids.conf", "display-profiles.conf", "gammastep.ini"):
     assert (rendered / path).stat().st_mode & 0o777 == 0o400
     assert "<SOPS:" not in (rendered / path).read_text()
+
+
+ini = rendered / "gammastep.ini"
+assert {"lat=0.0", "lon=0.0", "location-provider=manual", "adjustment-method=wayland",
+        "temp-day=5200", "temp-night=4400", "fade=1"} <= set(ini.read_text().splitlines())
+run("gammastep", "-p", "-c", ini, stderr=sp.DEVNULL)
 
 
 def private(name):

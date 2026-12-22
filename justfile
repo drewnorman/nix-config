@@ -47,3 +47,11 @@ persistence-audit:
 # Inspect the running workstation without starting services or containers.
 doctor:
     python3 -B scripts/workstation-doctor.py
+
+# Check both the index and tracked working files before building a flake.
+check-privacy:
+    nix shell -f scripts/privacy-tools.nix -c python3 -I scripts/check-privacy.py
+
+# Check the committed publication candidate against a local upstream reference.
+check-publish base="origin/master":
+    nix shell -f scripts/privacy-tools.nix -c python3 -I scripts/check-privacy.py --publish {{quote(base)}}
